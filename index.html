@@ -1,0 +1,2058 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>QI Oto - Solusi Otomotif | Montir Panggilan Surabaya</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#f4f6fb;
+  --out:#e4e8f2;
+  --card:#ffffff;
+  --tx:#1e293b;
+  --mu:#64748b;
+  --bd:#dbe2ef;
+  --pr:#0054A6;
+  --pr-d:#003d7a;
+  --tint:#e8f1fb;
+  --ok:#0054A6;
+  --ok-bg:#e8f1fb;
+  --red:#C81010;
+  --red-bg:#fee2e2;
+  --warn:#d97706;
+  --warn-bg:#fef3c7;
+  --sh:0 4px 16px rgba(15,23,42,.08);
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0f172a;
+    --out:#020617;
+    --card:#1e293b;
+    --tx:#f1f5f9;
+    --mu:#94a3b8;
+    --bd:#334155;
+    --pr:#3b82f6;
+    --pr-d:#0054A6;
+    --tint:#1e3a8a;
+    --ok:#3b82f6;
+    --ok-bg:#1e3a8a;
+    --red:#ef4444;
+    --red-bg:#7f1d1d;
+    --warn:#f59e0b;
+    --warn-bg:#78350f;
+    --sh:0 2px 12px rgba(0,0,0,.35);
+  }
+}
+html{height:100%}
+*{box-sizing:border-box;margin:0}
+body{
+  height:100%;
+  min-height:100dvh;
+  background:var(--out);
+  color:var(--tx);
+  font:400 13.5px/1.45 'Plus Jakarta Sans',system-ui,sans-serif;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+#app{
+  position:relative;
+  width:100%;
+  height:100dvh;
+  background:var(--bg);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+@media (min-width:480px){
+  #app{
+    width:auto;
+    height:min(844px,95dvh);
+    aspect-ratio:9 / 19.5;
+    max-width:410px;
+    border-radius:34px;
+    box-shadow:0 20px 54px rgba(15,23,42,.26);
+    border:1px solid var(--bd);
+  }
+}
+.scr{flex:1;overflow-y:auto;padding:16px;scroll-behavior:smooth}
+.scr::-webkit-scrollbar{width:4px}
+.scr::-webkit-scrollbar-thumb{background:var(--bd);border-radius:4px}
+.hd{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:14px 16px 10px;
+  background:var(--card);
+  border-bottom:1px solid var(--bd);
+  font:700 15px 'Plus Jakarta Sans',sans-serif;
+}
+.hd-l{display:flex;align-items:center;gap:10px}
+.hd button{background:none;border:0;color:var(--tx);padding:4px;cursor:pointer;display:flex;align-items:center}
+h2{font:700 14px 'Plus Jakarta Sans',sans-serif;margin:16px 0 8px;color:var(--tx)}
+.card{background:var(--card);border-radius:14px;box-shadow:var(--sh);border:1px solid rgba(148,163,184,.16)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ft{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:10px 16px;
+  background:var(--card);
+  border-top:1px solid var(--bd);
+  gap:10px;
+}
+.ft small{display:block;font-size:11px;color:var(--mu)}
+.ft b{font-size:14.5px;color:var(--pr)}
+.btn{
+  background:var(--pr);
+  color:#fff;
+  border:0;
+  border-radius:10px;
+  padding:11px 16px;
+  font:700 12px 'Plus Jakarta Sans',sans-serif;
+  letter-spacing:.2px;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  transition:transform .1s,background .15s;
+}
+.btn:active{transform:scale(.98)}
+.btn.o{background:transparent;color:var(--pr);border:1.5px solid var(--pr);padding:6px 12px;font-size:11.5px}
+.btn.ok{background:var(--ok)}
+.btn.red{background:var(--red)}
+.btn.dis{background:var(--bd);color:var(--mu);pointer-events:none}
+
+/* Navigasi Bawah Pill Mengambang */
+.nav{
+  display:flex;
+  justify-content:space-around;
+  align-items:center;
+  background:var(--card);
+  margin:0 14px 12px;
+  padding:6px;
+  border-radius:999px;
+  border:1px solid var(--bd);
+  box-shadow:0 8px 24px rgba(15,23,42,.12);
+}
+.nav button{
+  flex:1;
+  background:none;
+  border:0;
+  color:var(--mu);
+  font:600 10.5px 'Plus Jakarta Sans',sans-serif;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  cursor:pointer;
+  padding:6px 4px;
+  border-radius:999px;
+  transition:all .15s;
+}
+.nav button.on{
+  background:var(--tint);
+  color:var(--pr);
+  font-weight:800;
+}
+
+/* Hero Beranda QI Oto */
+.gj-hero{
+  background:linear-gradient(155deg,#003875 0%,#0054A6 62%,#C81010 140%);
+  padding:14px 16px 44px;
+  color:#fff;
+  position:relative;
+  border-bottom-left-radius:22px;
+  border-bottom-right-radius:22px;
+}
+.gj-top{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.gj-srch{
+  flex:1;
+  display:flex;
+  align-items:center;
+  background:#fff;
+  border-radius:999px;
+  padding:0 13px;
+  height:38px;
+  gap:8px;
+  color:#475569;
+  box-shadow:0 3px 10px rgba(0,0,0,.12);
+}
+.gj-srch input{flex:1;border:0;background:none;color:#0f172a;font:500 12.5px 'Plus Jakarta Sans',sans-serif;outline:0;min-width:0}
+.gj-star-pill{
+  background:#facc15;
+  color:#1e293b;
+  border:0;
+  border-radius:999px;
+  padding:5px 11px;
+  font:800 10.5px/1.1 'Plus Jakarta Sans',sans-serif;
+  display:flex;
+  align-items:center;
+  gap:5px;
+  cursor:pointer;
+  box-shadow:0 3px 10px rgba(0,0,0,.14);
+}
+.gj-prof-btn{
+  position:relative;
+  width:38px;
+  height:38px;
+  border-radius:50%;
+  background:#fff;
+  color:var(--pr);
+  border:0;
+  display:grid;
+  place-items:center;
+  cursor:pointer;
+  box-shadow:0 3px 10px rgba(0,0,0,.14);
+  flex:none;
+}
+.gj-prof-btn i{
+  position:absolute;
+  top:1px;
+  right:1px;
+  width:10px;
+  height:10px;
+  border-radius:50%;
+  background:#dc2626;
+  border:2px solid #fff;
+}
+.gj-banner-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.gj-banner-txt h1{font:800 18px/1.2 'Plus Jakarta Sans',sans-serif;letter-spacing:-.2px}
+.gj-banner-txt p{font-size:11.5px;opacity:.92;margin-top:4px}
+.gj-cta-pill{
+  margin-top:9px;
+  background:#C81010;
+  color:#ffffff;
+  border:0;
+  border-radius:999px;
+  padding:6px 13px;
+  font:800 11px 'Plus Jakarta Sans',sans-serif;
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  cursor:pointer;
+}
+.gj-wallet{
+  margin:-28px 16px 14px;
+  background:var(--card);
+  border-radius:16px;
+  padding:11px 14px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  box-shadow:0 6px 20px rgba(15,23,42,.1);
+  border:1px solid var(--bd);
+  position:relative;
+  z-index:5;
+}
+.gj-w-left{display:flex;align-items:center;gap:10px}
+.gj-w-ic{width:34px;height:34px;border-radius:10px;background:var(--tint);color:var(--pr);display:grid;place-items:center}
+.gj-w-acts{display:flex;gap:12px}
+.gj-w-act{
+  background:none;
+  border:0;
+  color:var(--tx);
+  font:700 10px 'Plus Jakarta Sans',sans-serif;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+  cursor:pointer;
+  padding:0;
+}
+.gj-w-act span{
+  width:26px;
+  height:26px;
+  border-radius:8px;
+  background:var(--pr);
+  color:#fff;
+  display:grid;
+  place-items:center;
+}
+.gj-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px;padding:4px 16px}
+.gj-item{
+  background:none;
+  border:0;
+  color:var(--tx);
+  font:600 11px/1.2 'Plus Jakarta Sans',sans-serif;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:6px;
+  cursor:pointer;
+  padding:0;
+}
+.gj-ic-wrap{
+  position:relative;
+  width:52px;
+  height:52px;
+  border-radius:16px;
+  display:grid;
+  place-items:center;
+}
+.gj-tag{
+  position:absolute;
+  top:-6px;
+  left:50%;
+  transform:translateX(-50%);
+  background:#1e293b;
+  color:#fff;
+  font:800 9px 'Plus Jakarta Sans',sans-serif;
+  padding:2px 6px;
+  border-radius:999px;
+  white-space:nowrap;
+}
+.gj-plus-ban{
+  margin:14px 16px;
+  border-radius:14px;
+  padding:11px 14px;
+  background:linear-gradient(90deg,#e8f1fb 0%,#dbeafe 55%,#fee2e2 100%);
+  color:#0f172a;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  cursor:pointer;
+  box-shadow:var(--sh);
+  border:1px solid var(--bd);
+}
+.gj-picks{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:8px;
+  padding:0 16px 14px;
+}
+.gj-pick{
+  background:var(--card);
+  border:1px solid var(--bd);
+  border-radius:14px;
+  padding:10px 6px;
+  text-align:center;
+  font:700 10.5px/1.25 'Plus Jakarta Sans',sans-serif;
+  color:var(--tx);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  cursor:pointer;
+  box-shadow:var(--sh);
+}
+.gj-daily{
+  margin:6px 16px 14px;
+  background:var(--tint);
+  border:1px solid var(--bd);
+  border-radius:18px;
+  padding:16px 12px 12px;
+  position:relative;
+  text-align:center;
+}
+.gj-days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:12px 0}
+.gj-day{
+  background:var(--card);
+  border:1.5px solid var(--bd);
+  border-radius:10px;
+  padding:6px 2px;
+  font:700 10px 'Plus Jakarta Sans',sans-serif;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+}
+.gj-day.on{border-color:var(--ok);background:var(--ok-bg);color:var(--ok)}
+.gj-day-dot{width:22px;height:22px;border-radius:50%;background:var(--tint);color:var(--pr);display:grid;place-items:center}
+.gj-daily-bar{
+  background:var(--card);
+  border-radius:999px;
+  padding:6px 6px 6px 14px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  font-size:11px;
+}
+
+/* Aktivitas & Chat */
+.ak-tabs{display:flex;gap:18px;border-bottom:1px solid var(--bd);padding:0 16px;background:var(--card);overflow-x:auto}
+.ak-tab{
+  background:none;
+  border:0;
+  border-bottom:2.5px solid transparent;
+  padding:10px 2px;
+  font:700 12.5px 'Plus Jakarta Sans',sans-serif;
+  color:var(--mu);
+  cursor:pointer;
+  white-space:nowrap;
+}
+.ak-tab.on{color:var(--tx);border-bottom-color:var(--ok)}
+.ak-pills{display:flex;gap:8px;padding:12px 16px 4px;overflow-x:auto}
+.ak-pill{
+  border:1px solid var(--bd);
+  background:var(--card);
+  color:var(--tx);
+  border-radius:999px;
+  padding:6px 13px;
+  font:700 11.5px 'Plus Jakarta Sans',sans-serif;
+  white-space:nowrap;
+  cursor:pointer;
+}
+.ak-pill.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+
+/* Kartu & Form */
+.pk{display:flex;gap:12px;padding:13px;margin-bottom:10px}
+.pk .t{flex:1}
+.pk h3{font:700 14.5px 'Plus Jakarta Sans',sans-serif;margin-bottom:5px}
+.pk ul{padding-left:16px;line-height:1.45;font-size:12px;color:var(--mu)}
+.pk p{font:800 14px 'Plus Jakarta Sans',sans-serif;margin-top:8px;color:var(--pr)}
+.pk .im{width:80px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:8px}
+.pk .im div{width:76px;height:66px;border-radius:12px;background:var(--tint);color:var(--pr);display:grid;place-items:center}
+
+.fm{padding:14px;display:flex;flex-direction:column;gap:10px}
+.fm input,.fm select,.fm textarea{
+  border:1.5px solid var(--bd);
+  border-radius:10px;
+  padding:10px 11px;
+  background:var(--bg);
+  color:var(--tx);
+  font:13px 'Plus Jakarta Sans',sans-serif;
+  width:100%;
+  outline:none;
+}
+.fm input:focus,.fm select:focus,.fm textarea:focus{border-color:var(--pr)}
+.fm label{font-weight:700;display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:var(--mu)}
+
+/* Pilihan Metode Pembayaran & Montir */
+.pay{
+  display:flex;
+  gap:12px;
+  padding:11px 12px;
+  border:1.5px solid var(--bd);
+  background:var(--card);
+  border-radius:12px;
+  margin-bottom:8px;
+  cursor:pointer;
+  align-items:center;
+}
+.pay.on{border-color:var(--pr);background:var(--tint)}
+.pay i{width:18px;height:18px;border:1.5px solid var(--bd);border-radius:50%;flex:none;display:inline-block}
+.pay.on i{border:5px solid var(--pr)}
+.pay b{display:block;font-size:13px;margin-bottom:1px}
+.pay small{color:var(--mu);font-size:11.5px}
+
+.sum div{display:flex;justify-content:space-between;margin:8px 0;font-size:12.5px;gap:10px}
+.sum .b{font-weight:800;font-size:14px;padding-top:6px;border-top:1px dashed var(--bd)}
+
+/* Timeline Status Pesanan */
+.tl{position:relative;padding-left:36px;margin:10px 0}
+.tl div{position:relative;min-height:58px;padding-bottom:8px}
+.tl div:before{
+  content:"";
+  position:absolute;
+  left:-24px;
+  top:2px;
+  width:18px;
+  height:18px;
+  border-radius:50%;
+  border:2px solid var(--pr);
+  background:var(--bg);
+}
+.tl div:after{content:"";position:absolute;left:-16px;top:20px;bottom:0;width:2px;background:var(--pr)}
+.tl div:last-child:after{display:none}
+.tl .d:before{background:var(--pr)}
+.tl .p:before{background:radial-gradient(circle,var(--pr) 0 55%,var(--bg) 60%)}
+.tl b{font-size:13px}
+.tl small{display:block;color:var(--mu);margin-top:2px;font-size:11.5px}
+
+/* Chat Bubbles */
+.chat-wrap{display:flex;flex-direction:column;gap:8px;padding:4px 0}
+.bub{max-width:84%;padding:10px 12px;border-radius:14px;font-size:12.5px;line-height:1.45;background:var(--card);border:1px solid var(--bd)}
+.bub.me{align-self:flex-end;background:var(--pr);color:#fff;border-color:var(--pr)}
+.bub small{display:block;font-size:10px;opacity:.75;margin-top:4px}
+
+/* Profil */
+.pf-hero{
+  background:linear-gradient(155deg,#003875 0%,#0054A6 65%,#C81010 145%);
+  padding:14px 16px 52px;
+  color:#fff;
+}
+.pf-card-wrap{
+  margin:-38px 16px 14px;
+  position:relative;
+  z-index:5;
+  border-radius:18px;
+  overflow:hidden;
+  box-shadow:0 8px 24px rgba(15,23,42,.12);
+  border:1px solid var(--bd);
+  background:var(--card);
+}
+.pf-main{padding:16px;display:flex;align-items:center;gap:14px}
+.pf-ava{width:56px;height:56px;border-radius:50%;background:var(--pr);color:#fff;font:800 22px 'Plus Jakarta Sans',sans-serif;display:grid;place-items:center;flex:none}
+.pf-grp{background:var(--card);border-radius:16px;border:1px solid var(--bd);box-shadow:var(--sh);overflow:hidden;margin-bottom:14px}
+.pf-row{
+  width:100%;
+  background:none;
+  border:0;
+  border-bottom:1px solid var(--bd);
+  padding:13px 14px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  color:var(--tx);
+  font:600 13px 'Plus Jakarta Sans',sans-serif;
+  cursor:pointer;
+  text-align:left;
+}
+.pf-row:last-child{border-bottom:0}
+.pf-row-l{display:flex;align-items:center;gap:12px}
+.pf-ic{width:28px;height:28px;border-radius:8px;background:var(--tint);color:var(--pr);display:grid;place-items:center;flex:none}
+
+/* Modal & Toast */
+.modal{position:absolute;inset:0;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:60}
+.modal .box{width:100%;max-width:360px;background:var(--card);border-radius:18px;padding:16px;box-shadow:0 16px 40px rgba(0,0,0,.3);border:1px solid var(--bd);max-height:85vh;overflow-y:auto}
+.toast{
+  position:absolute;
+  top:14px;
+  left:16px;
+  right:16px;
+  background:#0f172a;
+  color:#fff;
+  padding:10px 14px;
+  border-radius:12px;
+  font-size:12.5px;
+  font-weight:600;
+  z-index:70;
+  box-shadow:0 8px 24px rgba(0,0,0,.25);
+  text-align:center;
+}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--ok-bg);color:var(--ok)}
+.badge.red{background:var(--red-bg);color:var(--red)}
+.badge.warn{background:var(--warn-bg);color:var(--warn)}
+.avatar{width:38px;height:38px;border-radius:50%;border:2px solid var(--pr);display:grid;place-items:center;background:var(--tint);color:var(--pr);font-weight:800;font-size:12.5px;flex:none}
+.ongoing{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:var(--tint);border-top:1px solid var(--bd);color:var(--pr);font-weight:700;font-size:12px}
+.ongoing span b{color:var(--tx)}
+
+/* Peta Leaflet Ringkas & Rapi */
+.map-box{border-radius:14px;overflow:hidden;border:1px solid var(--bd);margin-bottom:10px;background:var(--card)}
+.map-search-bar{display:flex;align-items:center;gap:5px;padding:7px;background:var(--bg);border-bottom:1px solid var(--bd)}
+.map-search-inp{flex:1;min-width:0;display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--bd);border-radius:999px;padding:0 10px;height:30px}
+.map-search-inp svg{width:13px;height:13px;flex:none;color:var(--mu)}
+.map-search-inp input{border:0 !important;padding:0 !important;background:transparent !important;font-size:11.5px !important;height:26px !important;width:100%}
+.leaflet-container{font-family:'Plus Jakarta Sans',sans-serif !important;z-index:1}
+.leaflet-control-attribution{font-size:9px !important;padding:1px 5px !important}
+.leaflet-control-attribution svg{display:none !important}
+.leaflet-div-icon{background:transparent !important;border:0 !important}
+</style>
+</head>
+<body>
+
+<!-- Definisi Ikon Vektor SVG -->
+<svg width="0" height="0" style="display:none" aria-hidden="true">
+  <symbol id="qi-logo" viewBox="0 0 100 100">
+    <path d="M 19 69 A 34 34 0 0 1 18 39" stroke="#C81010" stroke-width="7.5" fill="none"/>
+    <path d="M 21 33 A 34 34 0 0 1 45 17" stroke="#C81010" stroke-width="7.5" fill="none"/>
+    <path d="M 52 17 A 34 34 0 0 1 68 23" stroke="#C81010" stroke-width="7.5" fill="none"/>
+    <path d="M 22 74 A 34 34 0 0 0 46 83" stroke="#C81010" stroke-width="7.5" fill="none"/>
+    <path d="M 53 83 A 34 34 0 0 0 68 77" stroke="#C81010" stroke-width="7.5" fill="none"/>
+    <circle cx="48" cy="49" r="6.5" fill="#0054A6"/>
+    <path d="M 46.5 43.2 L 84 68.5 L 44.5 54.5 Z" fill="#0054A6"/>
+    <path d="M 76 19 C 71.5 19 68 22.8 68 27.2 C 68 30.2 69.5 32.8 72 34.4 L 72 68.2 C 69.5 69.8 68 72.4 68 75.4 C 68 79.8 71.6 83.4 76 83.4 C 80.4 83.4 84 79.8 84 75.4 C 84 72.4 82.5 69.8 80 68.2 L 80 34.4 C 82.5 32.8 84 30.2 84 27.2 C 84 22.8 80.5 19 76 19 Z" fill="#111827"/>
+  </symbol>
+  <symbol id="ic-moto" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 17a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm14 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM10 14h4l2-5h-3l-1 3H8l2-4h3"/></symbol>
+  <symbol id="ic-car" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11m-14 0h14v6H5v-6Zm2 6v2m10-2v2M7.5 14h.01M16.5 14h.01"/></symbol>
+  <symbol id="ic-tire" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" d="M12 3v6m0 6v6M3 12h6m6 0h6"/></symbol>
+  <symbol id="ic-batt" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M7 7V5m10 2V5M7 13h4m-2-2v4m6-2h3"/></symbol>
+  <symbol id="ic-wrench" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8 6.2 21l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6Z"/></symbol>
+  <symbol id="ic-sos" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3 2 20h20L12 3Zm0 6v5m0 3h.01"/></symbol>
+  <symbol id="ic-shield" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Zm-3-10 2 2 4-4"/></symbol>
+  <symbol id="ic-tag" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82ZM7 7h.01"/></symbol>
+  <symbol id="ic-home" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5Z"/></symbol>
+  <symbol id="ic-wheel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" d="M3 12h6.5m5 0H21M12 14.5V21"/></symbol>
+  <symbol id="ic-doc" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Zm0 0v6h6M8 13h8M8 17h5"/></symbol>
+  <symbol id="ic-user" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m8-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/></symbol>
+  <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="ic-chat" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></symbol>
+  <symbol id="ic-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="ic-star" viewBox="0 0 24 24"><path fill="currentColor" d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2Z"/></symbol>
+  <symbol id="ic-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m7-7-7 7 7 7"/></symbol>
+  <symbol id="ic-calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M8 6h8M8 11h2m4 0h2M8 15h2m4 0h2M8 19h2m4 0h2"/></symbol>
+  <symbol id="ic-book" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></symbol>
+  <symbol id="ic-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M16 2v4M8 2v4M3 10h18M8 14h3m2 0h3M8 18h3"/></symbol>
+  <symbol id="ic-bell" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9Zm-4.27 13a2 2 0 0 1-3.46 0"/></symbol>
+</svg>
+
+<div id="app"></div>
+
+<script>
+const SB_URL = "https://ajupwzgqzgrechfewoqr.supabase.co";
+const SB_KEY = window.__QI_SB_KEY__ || "TEMPEL_ANON_PUBLIC_KEY_SUPABASE_ANDA_DI_SINI";
+let sb = null;
+function initSupabase(key) {
+  try {
+    if (window.supabase && SB_URL && key && !key.startsWith("TEMPEL_")) {
+      sb = window.supabase.createClient(SB_URL, key);
+    }
+  } catch (e) {}
+}
+initSupabase(SB_KEY);
+
+const SERVICES = [
+  { id: "motor", name: "Servis Berkala Motor", tag: "100rb", bg: "#dbeafe", cl: "#2563eb", ic: "ic-moto", visit: 25000, labor: 45000, parts: 30000, desc: "Ganti oli, cek busi, rem, rantai & kelistrikan motor" },
+  { id: "mobil", name: "Servis Berkala Mobil", tag: "500rb", bg: "#dcfce7", cl: "#16a34a", ic: "ic-car", visit: 50000, labor: 200000, parts: 250000, desc: "Tune-up mesin, filter oli, cek radiator & sistem rem" },
+  { id: "ban", name: "Perbaikan Ban Bocor", tag: "70rb", bg: "#fee2e2", cl: "#dc2626", ic: "ic-tire", visit: 25000, labor: 30000, parts: 15000, desc: "Tambal tubeless/ban dalam cepat langsung di pinggir jalan" },
+  { id: "aki", name: "Aki & Kelistrikan", tag: "200rb", bg: "#fef3c7", cl: "#d97706", ic: "ic-batt", visit: 25000, labor: 50000, parts: 125000, desc: "Jumper aki soak, cek dinamo pengisian & tukar tambah aki" },
+  { id: "mogok", name: "Mesin Mogok", tag: "150rb", bg: "#e0e7ff", cl: "#4f46e5", ic: "ic-wrench", visit: 25000, labor: 75000, parts: 50000, desc: "Diagnosa sistem pengapian, bahan bakar & injeksi" },
+  { id: "darurat", name: "Darurat Jauh dari Rumah", tag: "15MNT", bg: "#ffe4e6", cl: "#e11d48", ic: "ic-sos", visit: 25000, labor: 75000, parts: 45000, desc: "Respons darurat ≤ 15 menit area Surabaya & sekitarnya" },
+  { id: "tuneup", name: "Tune-Up Injeksi", tag: "120rb", bg: "#ccfbf1", cl: "#0d9488", ic: "ic-shield", visit: 25000, labor: 60000, parts: 35000, desc: "Pembersihan throttle body & reset ECU sensor" }
+];
+
+const MECHS = [
+  { id: "m1", init: "AS", name: "Agus Setiawan", area: "Surabaya Timur (Sukolilo, Mulyorejo)", exp: "6 Tahun", rating: "4,9", jobs: 124, spec: "Spesialis Motor Injeksi & Kelistrikan", lat: -7.2795, lng: 112.7912, tools: ["Scanner Injeksi OBD", "Kompresor Portable", "Multitester Digital"] },
+  { id: "m2", init: "HW", name: "Hendra Wijaya", area: "Surabaya Selatan & Pusat (Wonokromo, Gubeng)", exp: "8 Tahun", rating: "4,8", jobs: 210, spec: "Spesialis Mesin Mobil & Sistem Pendingin", lat: -7.2891, lng: 112.7425, tools: ["Dongkrak Hidrolik", "OBD2 Car Diagnostic", "Radiator Pressure Tester"] },
+  { id: "m3", init: "DK", name: "Dimas Kurniawan", area: "Surabaya Barat & Utara (Lakarsantri, Pakuwon)", exp: "5 Tahun", rating: "4,9", jobs: 98, spec: "Darurat Ban, Aki & Servis Panggilan Cepat", lat: -7.2654, lng: 112.6855, tools: ["Jump Starter Lithium", "Kit Tambal Tubeless", "Impact Wrench"] }
+];
+
+const GUIDES = [
+  { title: "Ganti Oli Mesin & Gardan", interval: "Setiap 2.000 - 4.000 km", tip: "Menjaga suhu mesin tetap stabil dan mencegah gesekan berlebih pada piston." },
+  { title: "Cek Tegangan Aki & Kelistrikan", interval: "Setiap 3 Bulan", tip: "Tegangan normal aki 12,4V - 12,8V saat mesin mati. Segera jumper/ganti jika starter berat." },
+  { title: "Tekanan Angin & Alur Ban", interval: "Setiap 2 Minggu", tip: "Tekanan angin ideal menghemat BBM hingga 10% dan mencegah ban pecah di jalan." },
+  { title: "Pembersihan Throttle Body & Busi", interval: "Setiap 8.000 km", tip: "Tarikan motor/mobil kembali responsif dan mencegah mesin brebet atau mogok mendadak." }
+];
+
+const S = {
+  lang: "id",
+  loggedIn: false,
+  authStep: "welcome",
+  authSlide: 0,
+  regPhone: "",
+  view: "home",
+  q: "",
+  user: { name: "qi", phone: "", email: "" },
+  points: 0,
+  checkedDays: [false, false, false, false, false, false, false],
+  vehicles: [],
+  selVeh: "",
+  selSrv: "motor",
+  selMech: "m1",
+  mechProfileId: null,
+  payMethod: "qris",
+  schedDate: "2026-12-12",
+  schedTime: "09:00",
+  scheduledOrders: [],
+  promo: "",
+  discount: 0,
+  addr: "Jl. Raya ITS Sukolilo No. 12, Keputih, Surabaya",
+  lat: -7.2823,
+  lng: 112.7949,
+  note: "",
+  calcSrv: "motor",
+  calcKm: 3,
+  calcParts: true,
+  activeOrder: null,
+  orders: [],
+  notifs: [],
+  actTab: "riwayat",
+  recFilter: "Semua",
+  chatTab: "all",
+  chats: {
+    mech: [],
+    ai: [
+      { me: false, sender: "QI AI Asisten", text: "Halo! Saya QI AI. Ceritakan gejala kerusakan motor atau mobil Anda, saya bantu diagnosa awal dan estimasi biayanya.", time: "Hari ini" }
+    ]
+  },
+  modal: null,
+  toastMsg: ""
+};
+
+const I18N = {
+  id: {
+    langLabel: "Bahasa Indonesia",
+    welcomeTitle: "Selamat datang di QI Oto!",
+    welcomeSub: "Solusi otomotif panggilan yang siap bantu kendala kendaraanmu, kapan pun & di mana pun.",
+    terms: "Dengan melanjutkan, saya setuju data pribadi saya diproses sesuai Ketentuan Layanan & Pemberitahuan Privasi QI Oto.",
+    contGoogle: "Lanjut dengan Google",
+    contPhoneApple: "Masuk dengan Nomor HP / Apple",
+    noAcc: "Belum punya akun?",
+    createAcc: "Buat akun baru",
+    regStep1Title: "Buat Akun Baru (1/2)",
+    regStep1Sub: "Masukkan nomor HP aktif Anda terlebih dahulu untuk membuat akun QI Oto",
+    regTitle: "Lengkapi Data Akun (2/2)",
+    regSub: "Isi nama lengkap dan detail akun Anda untuk menyelesaikan pendaftaran",
+    fullName: "Nama Lengkap",
+    emailAddr: "Alamat Email",
+    passLabel: "Kata Sandi",
+    regBtn: "Selesaikan Pendaftaran",
+    orRegWith: "atau daftar cepat dengan",
+    regGoogle: "Daftar dengan Google",
+    haveAcc: "Sudah punya akun?",
+    loginHere: "Masuk di sini",
+    loginTitle: "Masuk ke QI Oto",
+    loginSub: "Masukkan nomor HP terdaftar atau lanjutkan dengan Google / Apple",
+    phoneLabel: "Nomor HP",
+    contBtn: "Lanjut",
+    orLoginWith: "atau masuk dengan",
+    contApple: "Lanjut dengan Apple",
+    searchSrv: "Cari servis motor, mobil, aki...",
+    hello: "Halo",
+    heroSub: "Montir bersertifikat siap datang ≤ 15 menit di Surabaya",
+    callEmergency: "Panggil Darurat",
+    points: "QI Poin",
+    pointsSub: "Tukar poin untuk diskon servis",
+    schedule: "Jadwal",
+    history: "Riwayat",
+    chatLabel: "Chat",
+    schedTitle: "Jadwal Servis Berkala",
+    schedSub: "Atur tanggal & jam kedatangan montir ke rumah",
+    pickDate: "Tanggal Servis",
+    pickTime: "Jam Kedatangan",
+    saveSched: "Simpan Jadwal Servis",
+    scheduledTab: "Terjadwal",
+    promoTitle: "Promo Warga Surabaya!",
+    promoSub: "Kode QIOTOSBY hemat Rp15.000 biaya kunjungan",
+    claim: "Klaim",
+    quickAccess: "Akses Cepat & Fitur",
+    myGarage: "Garasi Saya",
+    costCalc: "Kalkulator Biaya",
+    careGuide: "Panduan Servis",
+    notifTitle: "Notifikasi",
+    dailyCheckin: "Hadiah Harian QI Poin",
+    dailySub: "Kumpulkan poin untuk potongan biaya servis berikutnya",
+    totalPoints: "Total Poin",
+    claimToday: "Klaim",
+    mechOnWay: "Montir dalam perjalanan",
+    track: "Lacak",
+    navHome: "Beranda",
+    navGarage: "Garasi",
+    navAct: "Aktivitas",
+    navChat: "Chat",
+    navProf: "Profil",
+    bookMech: "Pesan Montir",
+    searchStreet: "Cari jalan di Surabaya...",
+    search: "Cari",
+    myGps: "GPS Saya",
+    pickupLoc: "Titik Lokasi Penjemputan / Servis",
+    chooseSrv: "Pilih Layanan",
+    chooseVeh: "Pilih Kendaraan",
+    chooseMech: "Pilih Montir Mitra (Ketuk untuk detail)",
+    complaintNote: "Catatan Keluhan (Opsional)",
+    complaintPh: "Contoh: Motor tidak mau distarter sejak pagi",
+    payMethod: "Metode Pembayaran",
+    promoPh: "Kode promo (coba: QIOTOSBY)",
+    apply: "Pakai",
+    costBreakdown: "Transparansi Rincian Biaya",
+    visitFee: "Biaya Kunjungan Montir",
+    laborFee: "Jasa Pengerjaan",
+    partsFee: "Estimasi Suku Cadang / Material",
+    promoDisc: "Diskon Promo",
+    estTotal: "Total Estimasi",
+    callMechNow: "Panggil Montir Sekarang",
+    tracking: "Pelacakan",
+    trackMech: "Lacak Montir",
+    active: "Aktif",
+    workStatus: "Status Pengerjaan",
+    orderConfirmed: "Pesanan Dikonfirmasi",
+    mechEnRoute: "Montir Menuju Lokasi",
+    srvInProgress: "Pengerjaan Servis & Pengecekan",
+    warrantyNote: "Garansi pengerjaan 7 hari QI Oto",
+    simArrive: "Simulasi: Montir Tiba di Lokasi",
+    simStart: "Simulasi: Mulai Pengerjaan",
+    finishPay: "Selesaikan & Bayar",
+    vehGarage: "Garasi Kendaraan",
+    addBtn: "+ Tambah",
+    plateNo: "Plat Nomor",
+    year: "Tahun",
+    bookSrvBtn: "Pesan Servis",
+    actHistory: "Aktivitas & Pengeluaran",
+    doneHistory: "Riwayat Selesai",
+    inProgress: "Dalam Proses",
+    ongoing: "Berlangsung",
+    openTrack: "Buka Pelacakan",
+    noOngoing: "Belum ada pesanan yang sedang berjalan.",
+    done: "Selesai",
+    writeMsg: "Tulis pesan...",
+    send: "Kirim",
+    helpAi: "Pusat Bantuan & QI AI",
+    changeLang: "Bahasa Aplikasi",
+    logout: "Keluar dari Akun",
+    addNewVeh: "Tambah Kendaraan Baru",
+    vehType: "Jenis Kendaraan",
+    brandModel: "Merk & Tipe",
+    cancel: "Batal",
+    save: "Simpan"
+  },
+  en: {
+    langLabel: "English",
+    welcomeTitle: "Welcome to QI Oto!",
+    welcomeSub: "Your on-demand automotive solution ready to help your vehicle anytime, anywhere.",
+    terms: "By continuing, I agree to have my personal data processed according to QI Oto Terms of Service & Privacy Policy.",
+    contGoogle: "Continue with Google",
+    contPhoneApple: "Sign in with Phone / Apple",
+    noAcc: "Don't have an account?",
+    createAcc: "Create new account",
+    regStep1Title: "Create New Account (1/2)",
+    regStep1Sub: "Enter your active phone number first to create your QI Oto account",
+    regTitle: "Complete Account Details (2/2)",
+    regSub: "Fill in your full name and account details to finish registration",
+    fullName: "Full Name",
+    emailAddr: "Email Address",
+    passLabel: "Password",
+    regBtn: "Complete Registration",
+    orRegWith: "or sign up quickly with",
+    regGoogle: "Sign up with Google",
+    haveAcc: "Already have an account?",
+    loginHere: "Sign in here",
+    loginTitle: "Sign In to QI Oto",
+    loginSub: "Enter your registered phone number or continue with Google / Apple",
+    phoneLabel: "Phone Number",
+    contBtn: "Continue",
+    orLoginWith: "or sign in with",
+    contApple: "Continue with Apple",
+    searchSrv: "Search bike, car, battery service...",
+    hello: "Hello",
+    heroSub: "Certified mechanics arrive ≤ 15 mins in Surabaya",
+    callEmergency: "Emergency Call",
+    points: "QI Points",
+    pointsSub: "Redeem points for service discounts",
+    schedule: "Schedule",
+    history: "History",
+    chatLabel: "Chat",
+    schedTitle: "Schedule Periodic Service",
+    schedSub: "Set date & time for mechanic home visit",
+    pickDate: "Service Date",
+    pickTime: "Arrival Time",
+    saveSched: "Save Service Schedule",
+    scheduledTab: "Scheduled",
+    promoTitle: "Surabaya Resident Promo!",
+    promoSub: "Use code QIOTOSBY to save Rp15.000 on visit fee",
+    claim: "Claim",
+    quickAccess: "Quick Access & Tools",
+    myGarage: "My Garage",
+    costCalc: "Cost Estimator",
+    careGuide: "Service Guide",
+    notifTitle: "Notifications",
+    dailyCheckin: "Daily QI Points Reward",
+    dailySub: "Collect points for discounts on your next service",
+    totalPoints: "Total Points",
+    claimToday: "Claim",
+    mechOnWay: "Mechanic on the way",
+    track: "Track",
+    navHome: "Home",
+    navGarage: "Garage",
+    navAct: "Activity",
+    navChat: "Chat",
+    navProf: "Profile",
+    bookMech: "Book Mechanic",
+    searchStreet: "Search street in Surabaya...",
+    search: "Search",
+    myGps: "My GPS",
+    pickupLoc: "Service / Pickup Location",
+    chooseSrv: "Select Service",
+    chooseVeh: "Select Vehicle",
+    chooseMech: "Select Partner Mechanic (Tap for details)",
+    complaintNote: "Issue Notes (Optional)",
+    complaintPh: "Example: Engine won't start since morning",
+    payMethod: "Payment Method",
+    promoPh: "Promo code (try: QIOTOSBY)",
+    apply: "Apply",
+    costBreakdown: "Transparent Cost Breakdown",
+    visitFee: "Mechanic Visit Fee",
+    laborFee: "Service Labor Fee",
+    partsFee: "Estimated Spare Parts / Materials",
+    promoDisc: "Promo Discount",
+    estTotal: "Estimated Total",
+    callMechNow: "Call Mechanic Now",
+    tracking: "Tracking",
+    trackMech: "Track Mechanic",
+    active: "Active",
+    workStatus: "Service Progress",
+    orderConfirmed: "Order Confirmed",
+    mechEnRoute: "Mechanic En Route",
+    srvInProgress: "Inspection & Servicing",
+    warrantyNote: "7-day QI Oto service warranty",
+    simArrive: "Simulate: Mechanic Arrived",
+    simStart: "Simulate: Start Servicing",
+    finishPay: "Complete & Pay",
+    vehGarage: "Vehicle Garage",
+    addBtn: "+ Add",
+    plateNo: "License Plate",
+    year: "Year",
+    bookSrvBtn: "Book Service",
+    actHistory: "Activity & Expenses",
+    doneHistory: "Completed",
+    inProgress: "In Progress",
+    ongoing: "Ongoing",
+    openTrack: "Open Tracking",
+    noOngoing: "No active service orders right now.",
+    done: "Completed",
+    writeMsg: "Write a message...",
+    send: "Send",
+    helpAi: "Help Center & QI AI",
+    changeLang: "App Language",
+    logout: "Sign Out",
+    addNewVeh: "Add New Vehicle",
+    vehType: "Vehicle Type",
+    brandModel: "Brand & Model",
+    cancel: "Cancel",
+    save: "Save"
+  }
+};
+
+const SRV_EN = {
+  motor: "Periodic Bike Service",
+  mobil: "Periodic Car Service",
+  ban: "Flat Tire Repair",
+  aki: "Battery & Electrical",
+  mogok: "Engine Breakdown",
+  darurat: "Roadside Emergency",
+  tuneup: "Injection Tune-Up"
+};
+
+const t = (k) => (I18N[S.lang] && I18N[S.lang][k]) || I18N.id[k] || k;
+const srvName = (s) => (S.lang === "en" ? (SRV_EN[s.id] || s.name) : s.name);
+
+let toastTimer = null;
+function toast(msg) {
+  S.toastMsg = msg;
+  render();
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    S.toastMsg = "";
+    render();
+  }, 2600);
+}
+
+const rp = (n) => "Rp" + Number(n || 0).toLocaleString("id-ID");
+const ic = (id, w = 20, h = 20) => `<svg width="${w}" height="${h}" style="flex:none"><use href="#${id}"/></svg>`;
+
+const A = {
+  go(v) {
+    S.view = v;
+    S.modal = null;
+    if (v === "notif") S.notifs.forEach(n => n.unread = false);
+    render();
+    if (v === "checkout") setTimeout(initCheckoutMap, 60);
+    if (v === "track") setTimeout(initTrackMap, 60);
+  },
+  toggleLang() {
+    S.lang = S.lang === "id" ? "en" : "id";
+    render();
+    if (S.view === "checkout") setTimeout(initCheckoutMap, 60);
+    if (S.view === "track") setTimeout(initTrackMap, 60);
+  },
+  setAuthStep(step) {
+    S.authStep = step;
+    render();
+  },
+  saveProfile(e) {
+    e.preventDefault();
+    const nm = (document.getElementById("pf-name")?.value || "").trim();
+    const em = (document.getElementById("pf-email")?.value || "").trim();
+    const ph = (document.getElementById("pf-phone")?.value || "").trim();
+    if (nm) S.user.name = nm;
+    S.user.email = em;
+    S.user.phone = ph;
+    S.modal = null;
+    toast(S.lang === "en" ? "Profile updated" : "Profil berhasil diperbarui");
+    render();
+  },
+  pickSrv(id) {
+    S.selSrv = id;
+    A.go("checkout");
+  },
+  claimDay() {
+    const idx = S.checkedDays.findIndex(x => !x);
+    if (idx === -1) return toast(S.lang === "en" ? "All 7 days claimed!" : "Semua 7 hari sudah diklaim!");
+    S.checkedDays[idx] = true;
+    S.points += 50;
+    toast(S.lang === "en" ? "+50 QI Points claimed!" : "+50 QI Poin berhasil diklaim!");
+    render();
+  },
+  applyPromo() {
+    const el = document.getElementById("inp-promo");
+    const code = (el ? el.value : S.promo).trim().toUpperCase();
+    S.promo = code;
+    if (code === "QIOTOSBY") {
+      S.discount = 15000;
+      toast(S.lang === "en" ? "Promo QIOTOSBY applied (-Rp15.000)" : "Promo QIOTOSBY aktif (-Rp15.000)");
+    } else {
+      S.discount = 0;
+      toast(S.lang === "en" ? "Invalid promo code" : "Kode promo tidak valid");
+    }
+    render();
+    setTimeout(initCheckoutMap, 60);
+  },
+  async oauthLogin(provider) {
+    if (!sb) return toast(S.lang === "en" ? "Please set your valid Supabase Anon Key in SB_KEY first." : "Tempelkan Anon Public Key Supabase Anda di variabel SB_KEY terlebih dahulu.");
+    toast((S.lang === "en" ? "Redirecting to " : "Mengarahkan ke ") + provider + "...");
+    try {
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: provider.toLowerCase(),
+        options: { redirectTo: window.location.origin + window.location.pathname }
+      });
+      if (error) toast(error.message.includes("Invalid API key") ? "Invalid API key: periksa kembali anon key Supabase Anda." : error.message);
+    } catch (e) {
+      toast((S.lang === "en" ? "Failed to open login: " : "Gagal membuka login: ") + e.message);
+    }
+  },
+  registerPhoneStep(e) {
+    e.preventDefault();
+    const raw = (document.getElementById("reg-phone")?.value || "").replace(/\D/g, "");
+    if (raw.length < 9) {
+      return toast(S.lang === "en" ? "Enter a valid phone number" : "Masukkan nomor HP yang valid");
+    }
+    S.regPhone = "+62" + raw.replace(/^0+/, "");
+    S.authStep = "register_detail";
+    render();
+  },
+  async registerAccount(e) {
+    e.preventDefault();
+    const name = (document.getElementById("reg-name")?.value || "").trim();
+    const email = (document.getElementById("reg-email")?.value || "").trim();
+    const password = (document.getElementById("reg-pass")?.value || "").trim();
+    const phone = S.regPhone || "";
+    if (!name || !email || password.length < 6) {
+      return toast(S.lang === "en" ? "Complete name, email & min 6-char password" : "Lengkapi nama, email & sandi min. 6 karakter");
+    }
+    if (sb) {
+      try {
+        const { data, error } = await sb.auth.signUp({
+          email,
+          password,
+          options: { data: { full_name: name, phone } }
+        });
+        if (error) return toast(error.message);
+        if (data?.user && !data?.session) {
+          toast(S.lang === "en" ? "Verification link sent to your email!" : "Tautan verifikasi dikirim ke email Anda!");
+          S.authStep = "welcome";
+          return render();
+        }
+      } catch (err) {
+        return toast(err.message);
+      }
+    }
+    S.user = { name, email, phone };
+    S.loggedIn = true;
+    S.view = "home";
+    toast((S.lang === "en" ? "Account created! Welcome, " : "Akun berhasil dibuat! Selamat datang, ") + name);
+    render();
+  },
+  async loginPhone(e) {
+    e.preventDefault();
+    const raw = (document.getElementById("inp-phone")?.value || "").replace(/\D/g, "");
+    if (raw.length < 9) return toast(S.lang === "en" ? "Enter a valid phone number" : "Masukkan nomor HP yang valid");
+    const phone = "+62" + raw.replace(/^0+/, "");
+    if (sb) {
+      try {
+        const { error } = await sb.auth.signInWithOtp({ phone });
+        if (error) return toast(error.message);
+        return toast((S.lang === "en" ? "OTP code sent to " : "Kode OTP dikirim ke ") + phone);
+      } catch (err) {
+        return toast(err.message);
+      }
+    }
+    S.user = { name: S.user.name !== "qi" ? S.user.name : "qi", phone, email: S.user.email || "" };
+    S.loggedIn = true;
+    S.view = "home";
+    render();
+  },
+  async logout() {
+    if (sb) {
+      try { await sb.auth.signOut(); } catch (e) {}
+    }
+    S.loggedIn = false;
+    S.authStep = "welcome";
+    S.user = { name: "qi", phone: "", email: "" };
+    render();
+  },
+  async searchAddr() {
+    const q = (document.getElementById("inp-map-q")?.value || "").trim();
+    if (!q) return;
+    toast(S.lang === "en" ? "Searching location..." : "Mencari lokasi...");
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q + ", Surabaya")}&limit=1`);
+      const rows = await res.json();
+      if (rows && rows[0]) {
+        S.lat = parseFloat(rows[0].lat);
+        S.lng = parseFloat(rows[0].lon);
+        S.addr = rows[0].display_name;
+        render();
+        setTimeout(initCheckoutMap, 60);
+      } else {
+        toast(S.lang === "en" ? "Location not found" : "Lokasi tidak ditemukan");
+      }
+    } catch (e) {
+      toast(S.lang === "en" ? "Failed to search address" : "Gagal mencari alamat");
+    }
+  },
+  useGPS() {
+    if (!navigator.geolocation) return toast("GPS tidak didukung browser");
+    toast(S.lang === "en" ? "Detecting GPS..." : "Mendeteksi GPS...");
+    navigator.geolocation.getCurrentPosition(async pos => {
+      S.lat = pos.coords.latitude;
+      S.lng = pos.coords.longitude;
+      try {
+        const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${S.lat}&lon=${S.lng}`);
+        const d = await r.json();
+        if (d && d.display_name) S.addr = d.display_name;
+      } catch (e) {}
+      render();
+      setTimeout(initCheckoutMap, 60);
+    }, () => toast(S.lang === "en" ? "Please allow location permission" : "Izinkan akses lokasi pada browser"));
+  },
+  placeOrder() {
+    const srv = SERVICES.find(x => x.id === S.selSrv) || SERVICES[0];
+    const veh = S.vehicles.find(v => v.id === S.selVeh);
+    const vehName = veh ? veh.name : (S.lang === "en" ? "My Vehicle" : "Kendaraan Pribadi");
+    const vehType = veh ? veh.type : (S.selSrv === "mobil" ? "Mobil" : "Motor");
+    const mech = MECHS.find(m => m.id === S.selMech) || MECHS[0];
+    const total = Math.max(0, srv.visit + srv.labor + srv.parts - S.discount);
+    S.activeOrder = {
+      id: "QO-" + Math.floor(1000 + Math.random() * 9000),
+      srvName: srvName(srv),
+      vehName,
+      cat: vehType,
+      mech,
+      addr: S.addr,
+      lat: S.lat,
+      lng: S.lng,
+      total,
+      step: 1
+    };
+    if (!S.chats.mech.length) {
+      S.chats.mech.push({
+        me: false,
+        sender: mech.name,
+        text: S.lang === "en"
+          ? `Hello! I am ${mech.name}, your QI Oto partner mechanic. I am heading to your location now.`
+          : `Halo! Saya ${mech.name}, montir mitra QI Oto Anda. Pesanan diterima, saya segera meluncur ke lokasi.`,
+        time: new Date().toTimeString().slice(0, 5)
+      });
+    }
+    toast(S.lang === "en" ? "Mechanic called! Tracking route..." : "Montir dipanggil! Melacak rute...");
+    A.go("track");
+  },
+  advanceStep() {
+    const o = S.activeOrder;
+    if (!o) return;
+    if (o.step < 3) {
+      o.step++;
+      render();
+      setTimeout(initTrackMap, 60);
+    } else {
+      S.points += 25;
+      S.orders.unshift({
+        id: o.id,
+        srvName: o.srvName,
+        vehName: o.vehName,
+        mech: o.mech,
+        total: o.total,
+        cat: o.cat || "Motor",
+        date: new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }),
+        status: "Selesai"
+      });
+      S.notifs.unshift({
+        id: "n" + Date.now(),
+        title: S.lang === "en" ? "Service Completed" : "Servis Selesai",
+        body: `${o.srvName} (${o.id}) selesai. Anda mendapatkan +25 QI Poin.`,
+        time: "Baru saja",
+        unread: true
+      });
+      S.activeOrder = null;
+      toast(S.lang === "en" ? "Service completed! +25 QI Points" : "Servis selesai! +25 QI Poin");
+      A.go("rec");
+    }
+  },
+  saveSchedule(e) {
+    e.preventDefault();
+    const srv = SERVICES.find(x => x.id === (document.getElementById("sc-srv")?.value || S.selSrv)) || SERVICES[0];
+    const veh = S.vehicles.find(v => v.id === (document.getElementById("sc-veh")?.value || S.selVeh));
+    const vehName = veh ? veh.name : (S.lang === "en" ? "My Vehicle" : "Kendaraan Pribadi");
+    const dt = document.getElementById("sc-date")?.value || S.schedDate;
+    const tm = document.getElementById("sc-time")?.value || S.schedTime;
+    S.scheduledOrders.unshift({
+      id: "JDW-" + Math.floor(100 + Math.random() * 900),
+      srvName: srvName(srv),
+      vehName,
+      date: `${dt} • ${tm}`,
+      addr: S.addr
+    });
+    S.modal = null;
+    S.actTab = "jadwal";
+    toast(S.lang === "en" ? "Service schedule saved!" : "Jadwal servis berhasil disimpan!");
+    A.go("rec");
+  },
+  addVeh(e) {
+    e.preventDefault();
+    const type = document.getElementById("v-type")?.value || "Motor";
+    const name = (document.getElementById("v-name")?.value || "").trim();
+    const plate = (document.getElementById("v-plate")?.value || "").trim().toUpperCase();
+    const km = parseInt(document.getElementById("v-km")?.value || "0", 10) || 0;
+    if (!name || !plate) return toast(S.lang === "en" ? "Fill vehicle name & plate" : "Isi nama kendaraan & plat nomor");
+    const id = "v" + Date.now();
+    S.vehicles.push({ id, name, plate, year: new Date().getFullYear(), km, nextServiceKm: km + 2500, type });
+    S.selVeh = id;
+    S.modal = null;
+    toast(S.lang === "en" ? "Vehicle added to garage" : "Kendaraan ditambahkan ke garasi");
+    render();
+  },
+  addKm(id) {
+    const v = S.vehicles.find(x => x.id === id);
+    if (!v) return;
+    v.km += 500;
+    if (v.km >= v.nextServiceKm) {
+      toast(`Pengingat: ${v.name} telah mencapai ${v.km.toLocaleString("id-ID")} km, saatnya servis berkala!`);
+    } else {
+      toast(`Odometer ${v.name} diperbarui: ${v.km.toLocaleString("id-ID")} km`);
+    }
+    render();
+  },
+  delVeh(id) {
+    S.vehicles = S.vehicles.filter(x => x.id !== id);
+    S.selVeh = S.vehicles[0] ? S.vehicles[0].id : "";
+    toast("Kendaraan dihapus dari garasi");
+    render();
+  },
+  sendChat(e) {
+    e.preventDefault();
+    const inp = document.getElementById("inp-chat");
+    const txt = (inp ? inp.value : "").trim();
+    if (!txt) return;
+    const hasMech = S.chats.mech.length > 0;
+    const target = S.chatTab === "mech" && hasMech ? "mech" : "ai";
+    const now = new Date().toTimeString().slice(0, 5);
+    S.chats[target].push({ me: true, sender: S.user.name, text: txt, time: now });
+    if (inp) inp.value = "";
+    render();
+    setTimeout(() => {
+      const reply = target === "ai"
+        ? (S.lang === "en"
+            ? "Based on your description, I recommend checking the battery voltage and spark plug. Estimated call-out service starts from Rp100.000."
+            : "Berdasarkan gejala tersebut, disarankan pengecekan tegangan aki dan busi. Estimasi servis panggilan mulai Rp100.000.")
+        : (S.lang === "en"
+            ? "Copy that! I am ready with complete tools for your location."
+            : "Siap! Saya sudah menyiapkan peralatan lengkap menuju lokasi Anda.");
+      S.chats[target].push({
+        me: false,
+        sender: target === "ai" ? "QI AI Asisten" : (S.activeOrder?.mech?.name || "Montir QI Oto"),
+        text: reply,
+        time: new Date().toTimeString().slice(0, 5)
+      });
+      render();
+    }, 500);
+  }
+};
+
+let mapCheckoutInst = null;
+function initCheckoutMap() {
+  const el = document.getElementById("map-checkout");
+  if (!el || !window.L) return;
+  if (mapCheckoutInst) { mapCheckoutInst.remove(); mapCheckoutInst = null; }
+  mapCheckoutInst = L.map(el, { zoomControl: false }).setView([S.lat, S.lng], 13);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OSM" }).addTo(mapCheckoutInst);
+  const mk = L.marker([S.lat, S.lng], { draggable: true }).addTo(mapCheckoutInst).bindPopup("Lokasi Anda");
+  mk.on("dragend", () => {
+    const p = mk.getLatLng();
+    S.lat = p.lat;
+    S.lng = p.lng;
+  });
+  mapCheckoutInst.on("click", ev => {
+    S.lat = ev.latlng.lat;
+    S.lng = ev.latlng.lng;
+    mk.setLatLng(ev.latlng);
+  });
+  MECHS.forEach(m => {
+    const selected = m.id === S.selMech;
+    L.circleMarker([m.lat, m.lng], {
+      radius: selected ? 9 : 6,
+      color: selected ? "#C81010" : "#0054A6",
+      fillColor: selected ? "#ef4444" : "#3b82f6",
+      fillOpacity: 0.9
+    }).addTo(mapCheckoutInst).bindPopup(`<b>${m.name}</b><br>${m.spec}`);
+  });
+}
+
+let mapTrackInst = null;
+function initTrackMap() {
+  const el = document.getElementById("map-track");
+  const o = S.activeOrder;
+  if (!el || !o || !window.L) return;
+  if (mapTrackInst) { mapTrackInst.remove(); mapTrackInst = null; }
+  mapTrackInst = L.map(el, { zoomControl: false }).setView([o.lat, o.lng], 15);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OSM" }).addTo(mapTrackInst);
+  L.marker([o.lat, o.lng]).addTo(mapTrackInst).bindPopup(o.addr);
+  const offset = o.step === 1 ? 0.004 : (o.step === 2 ? 0.0015 : 0);
+  L.circleMarker([o.lat + offset, o.lng + offset], { radius: 8, color: "#0054A6", fillColor: "#3b82f6", fillOpacity: 1 }).addTo(mapTrackInst);
+}
+
+function navBar() {
+  const items = [
+    { id: "home", ic: "ic-home", lbl: t("navHome") },
+    { id: "veh", ic: "ic-wheel", lbl: t("navGarage") },
+    { id: "rec", ic: "ic-doc", lbl: t("navAct") },
+    { id: "chat", ic: "ic-chat", lbl: t("navChat") },
+    { id: "prof", ic: "ic-user", lbl: t("navProf") }
+  ];
+  return `<nav class="nav">${items.map(it => `
+    <button class="${S.view === it.id ? "on" : ""}" onclick="A.go('${it.id}')">
+      ${ic(it.ic, 19, 19)}
+      <span>${it.lbl}</span>
+    </button>`).join("")}</nav>`;
+}
+
+const V = {
+  auth() {
+    const langBtn = `<button onclick="A.toggleLang()" style="background:var(--card);border:1px solid var(--bd);border-radius:999px;padding:6px 12px;font:700 11.5px 'Plus Jakarta Sans',sans-serif;color:var(--tx);cursor:pointer;display:flex;align-items:center;gap:5px">${t("langLabel")} ⇄</button>`;
+    if (S.authStep === "register") {
+      return `<div class="scr" style="display:flex;flex-direction:column;justify-content:space-between;background:var(--card)">
+        <div>
+          <div class="row" style="margin-bottom:14px">
+            <button onclick="A.setAuthStep('welcome')" style="background:none;border:0;color:var(--tx);cursor:pointer;padding:4px">${ic("ic-back", 22, 22)}</button>
+            ${langBtn}
+          </div>
+          <h1 style="font:800 20px 'Plus Jakarta Sans',sans-serif;margin-bottom:4px">${t("regStep1Title")}</h1>
+          <p style="font-size:12.5px;color:var(--mu);margin-bottom:16px">${t("regStep1Sub")}</p>
+          <form class="fm" style="padding:0" onsubmit="A.registerPhoneStep(event)">
+            <label>${t("phoneLabel")}
+              <div style="display:flex;gap:8px">
+                <div style="padding:10px 12px;border:1.5px solid var(--bd);border-radius:10px;background:var(--bg);font-weight:700">🇮🇩 +62</div>
+                <input id="reg-phone" type="tel" value="${(S.regPhone || "").replace(/^\+62/, "")}" placeholder="812 3456 7890" required>
+              </div>
+            </label>
+            <button type="submit" class="btn" style="width:100%;padding:13px;border-radius:999px;font-size:13.5px;margin-top:6px">${t("contBtn")} →</button>
+          </form>
+          <div style="text-align:center;color:var(--mu);font-size:11.5px;margin:16px 0">${t("orRegWith")}</div>
+          <button onclick="A.oauthLogin('Google')" class="btn o" style="width:100%;padding:11px;border-radius:999px">
+            <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5Z"/><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.7-.2-2.5H12v4.8h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.8Z"/><path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7C.6 9 0 11.2 0 13.5s.6 4.5 1.6 6.5l3.7-2.8Z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.4 7.4 24 12 24Z"/></svg>
+            ${t("regGoogle")}
+          </button>
+        </div>
+        <p style="text-align:center;font-size:12px;color:var(--mu);margin-top:16px">
+          ${t("haveAcc")} <a href="#" onclick="event.preventDefault();A.setAuthStep('phone')" style="color:var(--pr);font-weight:700;text-decoration:none">${t("loginHere")}</a>
+        </p>
+      </div>`;
+    }
+
+    if (S.authStep === "register_detail") {
+      return `<div class="scr" style="display:flex;flex-direction:column;justify-content:space-between;background:var(--card)">
+        <div>
+          <div class="row" style="margin-bottom:14px">
+            <button onclick="A.setAuthStep('register')" style="background:none;border:0;color:var(--tx);cursor:pointer;padding:4px">${ic("ic-back", 22, 22)}</button>
+            ${langBtn}
+          </div>
+          <div style="display:inline-flex;align-items:center;gap:6px;background:var(--tint);color:var(--pr);padding:5px 11px;border-radius:999px;font:700 11.5px 'Plus Jakarta Sans',sans-serif;margin-bottom:8px">
+            📱 ${S.regPhone}
+          </div>
+          <h1 style="font:800 20px 'Plus Jakarta Sans',sans-serif;margin-bottom:4px">${t("regTitle")}</h1>
+          <p style="font-size:12.5px;color:var(--mu);margin-bottom:16px">${t("regSub")}</p>
+          <form class="fm" style="padding:0" onsubmit="A.registerAccount(event)">
+            <label>${t("fullName")}<input id="reg-name" type="text" placeholder="Contoh: Budi Santoso" required></label>
+            <label>${t("emailAddr")}<input id="reg-email" type="email" placeholder="nama@email.com" required></label>
+            <label>${t("passLabel")}<input id="reg-pass" type="password" placeholder="Min. 6 karakter" required></label>
+            <button type="submit" class="btn" style="width:100%;padding:13px;border-radius:999px;font-size:13.5px;margin-top:4px">${t("regBtn")}</button>
+          </form>
+        </div>
+        <p style="text-align:center;font-size:12px;color:var(--mu);margin-top:16px">
+          ${t("haveAcc")} <a href="#" onclick="event.preventDefault();A.setAuthStep('phone')" style="color:var(--pr);font-weight:700;text-decoration:none">${t("loginHere")}</a>
+        </p>
+      </div>`;
+    }
+
+    if (S.authStep === "phone") {
+      return `<div class="scr" style="display:flex;flex-direction:column;justify-content:space-between;background:var(--card)">
+        <div>
+          <div class="row" style="margin-bottom:14px">
+            <button onclick="A.setAuthStep('welcome')" style="background:none;border:0;color:var(--tx);cursor:pointer;padding:4px">${ic("ic-back", 22, 22)}</button>
+            ${langBtn}
+          </div>
+          <h1 style="font:800 20px 'Plus Jakarta Sans',sans-serif;margin-bottom:4px">${t("loginTitle")}</h1>
+          <p style="font-size:12.5px;color:var(--mu);margin-bottom:16px">${t("loginSub")}</p>
+          <form class="fm" style="padding:0" onsubmit="A.loginPhone(event)">
+            <label>${t("phoneLabel")}
+              <div style="display:flex;gap:8px">
+                <div style="padding:10px 12px;border:1.5px solid var(--bd);border-radius:10px;background:var(--bg);font-weight:700">🇮🇩 +62</div>
+                <input id="inp-phone" type="tel" placeholder="812 3456 7890" required>
+              </div>
+            </label>
+            <button type="submit" class="btn" style="width:100%;padding:13px;border-radius:999px;font-size:13.5px;margin-top:6px">${t("contBtn")}</button>
+          </form>
+          <div style="text-align:center;color:var(--mu);font-size:11.5px;margin:16px 0">${t("orLoginWith")}</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <button onclick="A.oauthLogin('Apple')" class="btn o" style="width:100%;padding:11px;border-radius:999px;color:var(--tx);border-color:var(--bd)">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M16.36 1.43c0 1.14-.49 2.2-1.26 3-.79.84-2.08 1.49-3.22 1.4-.15-1.1.4-2.25 1.16-3.04.8-.84 2.16-1.45 3.32-1.36ZM20.5 17.1c-.55 1.24-.81 1.79-1.52 2.89-.99 1.52-2.38 3.42-4.11 3.44-1.54.02-1.94-1-4.03-.99-2.09.01-2.53 1.01-4.07.99-1.73-.02-3.05-1.73-4.04-3.25C-.06 15.9-.34 10.9 1.38 8.27c1.22-1.88 3.15-2.98 4.97-2.98 1.85 0 3.01 1.01 4.54 1.01 1.48 0 2.38-1.01 4.52-1.01 1.62 0 3.33.88 4.55 2.4-3.99 2.19-3.34 7.89.54 9.41Z"/></svg>
+              ${t("contApple")}
+            </button>
+            <button onclick="A.oauthLogin('Google')" class="btn o" style="width:100%;padding:11px;border-radius:999px;color:var(--tx);border-color:var(--bd)">
+              <svg width="17" height="17" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5Z"/><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.7-.2-2.5H12v4.8h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.8Z"/><path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7C.6 9 0 11.2 0 13.5s.6 4.5 1.6 6.5l3.7-2.8Z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.4 7.4 24 12 24Z"/></svg>
+              ${t("contGoogle")}
+            </button>
+          </div>
+        </div>
+        <p style="text-align:center;font-size:12px;color:var(--mu);margin-top:16px">
+          ${t("noAcc")} <a href="#" onclick="event.preventDefault();A.setAuthStep('register')" style="color:var(--pr);font-weight:700;text-decoration:none">${t("createAcc")}</a>
+        </p>
+      </div>`;
+    }
+
+    const slides = [
+      { title: t("welcomeTitle"), sub: t("welcomeSub"), bg: "linear-gradient(145deg,#0054A6,#1d4ed8)" },
+      { title: S.lang === "en" ? "15-Minute Emergency Response" : "Respons Darurat ≤ 15 Menit", sub: S.lang === "en" ? "Certified mechanics across Surabaya ready wherever you break down." : "Montir bersertifikat di seluruh Surabaya siap datang ke titik mogok Anda.", bg: "linear-gradient(145deg,#0284c7,#0054A6)" },
+      { title: S.lang === "en" ? "Transparent Service Rates" : "Biaya Servis Transparan", sub: S.lang === "en" ? "Know visit, labor, and spare part estimates before confirming." : "Ketahui rincian biaya kunjungan, jasa, dan suku cadang sejak awal.", bg: "linear-gradient(145deg,#1e3a8a,#C81010)" }
+    ];
+    const cur = slides[S.authSlide] || slides[0];
+
+    return `<div class="scr" style="display:flex;flex-direction:column;justify-content:space-between;background:var(--card)">
+      <div class="row">
+        <div style="display:flex;align-items:center;gap:8px">
+          <svg width="32" height="32"><use href="#qi-logo"/></svg>
+          <b style="font:800 17px 'Plus Jakarta Sans',sans-serif;color:var(--pr)">QI Oto</b>
+        </div>
+        ${langBtn}
+      </div>
+      <div style="text-align:center;padding:8px 0" onclick="S.authSlide=(S.authSlide+1)%3;render()">
+        <div style="width:190px;height:136px;margin:0 auto 14px;border-radius:24px;background:${cur.bg};display:grid;place-items:center;color:#fff;box-shadow:0 12px 28px rgba(0,84,166,.22);cursor:pointer">
+          <svg width="74" height="74" style="background:#fff;border-radius:50%;padding:8px"><use href="#qi-logo"/></svg>
+        </div>
+        <h1 style="font:800 21px/1.25 'Plus Jakarta Sans',sans-serif;margin-bottom:8px">${cur.title}</h1>
+        <p style="font-size:12.5px;color:var(--mu);line-height:1.5;min-height:38px">${cur.sub}</p>
+        <div style="display:flex;justify-content:center;gap:6px;margin-top:10px">
+          ${[0, 1, 2].map(i => `<span style="width:${S.authSlide === i ? "16px" : "6px"};height:6px;border-radius:999px;background:${S.authSlide === i ? "var(--pr)" : "var(--bd)"};transition:all .2s"></span>`).join("")}
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <button onclick="A.oauthLogin('Google')" class="btn" style="width:100%;padding:13px;border-radius:999px;font-size:13.5px;background:#0054A6">
+          <svg width="18" height="18" viewBox="0 0 24 24" style="background:#fff;border-radius:50%;padding:2px"><path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5Z"/><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.7-.2-2.5H12v4.8h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.8Z"/><path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7C.6 9 0 11.2 0 13.5s.6 4.5 1.6 6.5l3.7-2.8Z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.4 7.4 24 12 24Z"/></svg>
+          ${t("contGoogle")}
+        </button>
+        <button onclick="A.setAuthStep('phone')" class="btn o" style="width:100%;padding:12px;border-radius:999px;font-size:13px">${t("contPhoneApple")}</button>
+        <p style="text-align:center;font-size:12.5px;color:var(--tx);margin:4px 0">
+          ${t("noAcc")} <a href="#" onclick="event.preventDefault();A.setAuthStep('register')" style="color:var(--pr);font-weight:800;text-decoration:none">${t("createAcc")}</a>
+        </p>
+        <p style="font-size:10px;color:var(--mu);text-align:center;line-height:1.4">${t("terms")}</p>
+      </div>
+    </div>`;
+  },
+
+  home() {
+    const filtered = SERVICES.filter(s => srvName(s).toLowerCase().includes(S.q.toLowerCase()));
+    const unreadNotif = S.notifs.some(n => n.unread);
+    return `<div class="scr" style="padding:0">
+      <div class="gj-hero">
+        <div class="gj-top">
+          <div class="gj-srch">
+            ${ic("ic-search", 16, 16)}
+            <input value="${S.q}" oninput="S.q=this.value;render()" placeholder="${t("searchSrv")}">
+          </div>
+          <button class="gj-star-pill" onclick="A.toggleLang()">${ic("ic-star", 13, 13)} ${S.lang.toUpperCase()}</button>
+          <button class="gj-prof-btn" onclick="A.go('notif')" title="Notifikasi">${ic("ic-bell", 18, 18)}${unreadNotif ? "<i></i>" : ""}</button>
+        </div>
+        <div class="gj-banner-row">
+          <div class="gj-banner-txt">
+            <h1>${t("hello")}, ${S.user.name.split(" ")[0]}!</h1>
+            <p>${t("heroSub")}</p>
+            <button class="gj-cta-pill" onclick="A.pickSrv('darurat')">${ic("ic-sos", 14, 14)} ${t("callEmergency")}</button>
+          </div>
+          <div style="width:62px;height:62px;border-radius:18px;background:rgba(255,255,255,.95);display:grid;place-items:center;flex:none">
+            <svg width="46" height="46"><use href="#qi-logo"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="gj-wallet">
+        <div class="gj-w-left">
+          <div class="gj-w-ic" style="background:#fef3c7;color:#d97706">${ic("ic-star", 18, 18)}</div>
+          <div>
+            <b style="font-size:14.5px;display:block">${S.points} ${t("points")}</b>
+            <small style="font-size:10.5px;color:var(--mu)">${t("pointsSub")}</small>
+          </div>
+        </div>
+        <div class="gj-w-acts">
+          <button class="gj-w-act" onclick="S.modal='schedule';render()"><span>${ic("ic-cal", 14, 14)}</span>${t("schedule")}</button>
+          <button class="gj-w-act" onclick="A.go('rec')"><span>${ic("ic-doc", 14, 14)}</span>${t("history")}</button>
+          <button class="gj-w-act" onclick="A.go('chat')"><span>${ic("ic-chat", 14, 14)}</span>${t("chatLabel")}</button>
+        </div>
+      </div>
+
+      <div class="gj-grid">
+        ${filtered.map(s => `
+          <button class="gj-item" onclick="A.pickSrv('${s.id}')">
+            <div class="gj-ic-wrap" style="background:${s.bg};color:${s.cl}">
+              <span class="gj-tag">${s.tag}</span>
+              ${ic(s.ic, 24, 24)}
+            </div>
+            <span>${srvName(s)}</span>
+          </button>`).join("")}
+      </div>
+
+      <div class="gj-plus-ban" onclick="S.promo='QIOTOSBY';S.discount=15000;A.go('checkout')">
+        <div>
+          <b style="font-size:12.5px;display:block">${t("promoTitle")}</b>
+          <small style="font-size:11px;color:#334155">${t("promoSub")}</small>
+        </div>
+        <span class="btn" style="padding:6px 12px;border-radius:999px;font-size:11px">${t("claim")}</span>
+      </div>
+
+      <h2 style="padding:0 16px">${t("quickAccess")}</h2>
+      <div class="gj-picks">
+        <button class="gj-pick" onclick="A.go('calc')">${ic("ic-calc", 22, 22)}<span>${t("costCalc")}</span></button>
+        <button class="gj-pick" onclick="A.go('guide')">${ic("ic-book", 22, 22)}<span>${t("careGuide")}</span></button>
+        <button class="gj-pick" onclick="A.go('veh')">${ic("ic-wheel", 22, 22)}<span>${t("myGarage")}</span></button>
+        <button class="gj-pick" onclick="A.go('notif')">${ic("ic-bell", 22, 22)}<span>${t("notifTitle")}</span></button>
+      </div>
+
+      <div class="gj-daily">
+        <b style="font-size:14px;display:block">${t("dailyCheckin")}</b>
+        <small style="font-size:11px;color:var(--mu)">${t("dailySub")}</small>
+        <div class="gj-days">
+          ${S.checkedDays.map((ok, i) => `
+            <div class="gj-day ${ok ? "on" : ""}">
+              <span>H${i + 1}</span>
+              <div class="gj-day-dot">${ok ? ic("ic-check", 12, 12) : "+50"}</div>
+            </div>`).join("")}
+        </div>
+        <div class="gj-daily-bar">
+          <span>${t("totalPoints")}: <b>${S.points}</b></span>
+          <button class="btn" style="padding:6px 14px;border-radius:999px;font-size:11px" onclick="A.claimDay()">${t("claimToday")}</button>
+        </div>
+      </div>
+    </div>
+    ${S.activeOrder ? `<div class="ongoing"><span>${t("mechOnWay")}: <b>${S.activeOrder.mech.name}</b></span><button class="btn" style="padding:5px 11px;font-size:11px" onclick="A.go('track')">${t("track")}</button></div>` : ""}
+    ${navBar()}`;
+  },
+
+  calc() {
+    const srv = SERVICES.find(x => x.id === S.calcSrv) || SERVICES[0];
+    const extraKm = Math.max(0, S.calcKm - 3) * 3000;
+    const partsCost = S.calcParts ? srv.parts : 0;
+    const total = srv.visit + extraKm + srv.labor + partsCost;
+    return `<div class="hd"><div class="hd-l"><button onclick="A.go('home')">${ic("ic-back")}</button><span>${t("costCalc")}</span></div><span class="badge">Estimasi</span></div>
+    <div class="scr">
+      <div class="fm card" style="margin-bottom:12px">
+        <label>${t("chooseSrv")}
+          <select onchange="S.calcSrv=this.value;render()">
+            ${SERVICES.map(s => `<option value="${s.id}" ${s.id === S.calcSrv ? "selected" : ""}>${srvName(s)}</option>`).join("")}
+          </select>
+        </label>
+        <label>Jarak Montir ke Lokasi Anda: <b>${S.calcKm} km</b> (Gratis 3 km pertama)
+          <input type="range" min="1" max="20" value="${S.calcKm}" oninput="S.calcKm=Number(this.value);render()">
+        </label>
+        <label style="flex-direction:row;align-items:center;gap:8px;color:var(--tx)">
+          <input type="checkbox" style="width:auto" ${S.calcParts ? "checked" : ""} onchange="S.calcParts=this.checked;render()">
+          Sertakan estimasi suku cadang / oli standar
+        </label>
+      </div>
+      <div class="card" style="padding:14px">
+        <b style="display:block;margin-bottom:8px">${t("costBreakdown")}</b>
+        <div class="sum">
+          <div><span>${t("visitFee")} (≤ 3 km)</span><span>${rp(srv.visit)}</span></div>
+          <div><span>Tambahan Jarak (${Math.max(0, S.calcKm - 3)} km)</span><span>${rp(extraKm)}</span></div>
+          <div><span>${t("laborFee")}</span><span>${rp(srv.labor)}</span></div>
+          <div><span>${t("partsFee")}</span><span>${rp(partsCost)}</span></div>
+          <div class="b"><span>${t("estTotal")}</span><span style="color:var(--pr)">${rp(total)}</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="ft">
+      <div><small>${t("estTotal")}</small><b>${rp(total)}</b></div>
+      <button class="btn" onclick="S.selSrv=S.calcSrv;A.go('checkout')">Lanjut Pesan</button>
+    </div>`;
+  },
+
+  guide() {
+    return `<div class="hd"><div class="hd-l"><button onclick="A.go('home')">${ic("ic-back")}</button><span>${t("careGuide")}</span></div><span class="badge">Tips QI</span></div>
+    <div class="scr">
+      ${GUIDES.map(g => `
+        <div class="card" style="padding:13px;margin-bottom:10px">
+          <div class="row" style="margin-bottom:4px"><b>${g.title}</b><span class="badge">${g.interval}</span></div>
+          <p style="font-size:12px;color:var(--mu);line-height:1.45">${g.tip}</p>
+        </div>`).join("")}
+      <button class="btn" style="width:100%;margin-top:6px" onclick="A.go('checkout')">Jadwalkan Pengecekan Sekarang</button>
+    </div>`;
+  },
+
+  notif() {
+    return `<div class="hd"><div class="hd-l"><button onclick="A.go('home')">${ic("ic-back")}</button><span>${t("notifTitle")}</span></div><span class="badge">${S.notifs.length}</span></div>
+    <div class="scr">
+      ${S.notifs.length
+        ? S.notifs.map(n => `
+          <div class="card" style="padding:13px;margin-bottom:10px">
+            <div class="row" style="margin-bottom:4px"><b>${n.title}</b><small style="color:var(--mu);font-size:10.5px">${n.time}</small></div>
+            <p style="font-size:12px;color:var(--mu);line-height:1.45">${n.body}</p>
+          </div>`).join("")
+        : `<div class="card" style="padding:24px;text-align:center"><p style="color:var(--mu)">${S.lang === "en" ? "No notifications yet." : "Belum ada notifikasi baru."}</p></div>`
+      }
+    </div>`;
+  },
+
+  checkout() {
+    const srv = SERVICES.find(x => x.id === S.selSrv) || SERVICES[0];
+    const total = Math.max(0, srv.visit + srv.labor + srv.parts - S.discount);
+    return `<div class="hd"><div class="hd-l"><button onclick="A.go('home')">${ic("ic-back")}</button><span>${t("bookMech")}</span></div><span class="badge">Surabaya</span></div>
+    <div class="scr">
+      <div class="map-box">
+        <div class="map-search-bar">
+          <div class="map-search-inp">${ic("ic-search", 13, 13)}<input id="inp-map-q" placeholder="${t("searchStreet")}"></div>
+          <button class="btn" style="padding:5px 9px;font-size:11px" onclick="A.searchAddr()">${t("search")}</button>
+          <button class="btn o" style="padding:4px 8px;font-size:10.5px" onclick="A.useGPS()">${t("myGps")}</button>
+        </div>
+        <div id="map-checkout" style="height:145px"></div>
+        <div style="padding:8px 10px;font-size:11.5px;border-top:1px solid var(--bd)">
+          <b style="display:block;font-size:10.5px;color:var(--mu)">${t("pickupLoc")}</b>
+          <span>${S.addr}</span>
+        </div>
+      </div>
+
+      <h2>${t("chooseSrv")}</h2>
+      <div class="fm card" style="margin-bottom:10px">
+        <label>${t("chooseSrv")}
+          <select onchange="S.selSrv=this.value;render();setTimeout(initCheckoutMap,60)">
+            ${SERVICES.map(s => `<option value="${s.id}" ${s.id === S.selSrv ? "selected" : ""}>${srvName(s)} (${rp(s.visit + s.labor + s.parts)})</option>`).join("")}
+          </select>
+        </label>
+        <label>${t("chooseVeh")}
+          ${S.vehicles.length
+            ? `<select onchange="S.selVeh=this.value">${S.vehicles.map(v => `<option value="${v.id}" ${v.id === S.selVeh ? "selected" : ""}>${v.name} • ${v.plate}</option>`).join("")}</select>`
+            : `<button type="button" class="btn o" style="width:100%" onclick="S.modal='addVeh';render()">+ ${t("addNewVeh")}</button>`
+          }
+        </label>
+        <label>${t("complaintNote")}
+          <textarea rows="2" oninput="S.note=this.value" placeholder="${t("complaintPh")}">${S.note}</textarea>
+        </label>
+      </div>
+
+      <h2>${t("chooseMech")}</h2>
+      ${MECHS.map(m => `
+        <div class="pay ${S.selMech === m.id ? "on" : ""}" onclick="S.selMech='${m.id}';render();setTimeout(initCheckoutMap,60)">
+          <i></i>
+          <div class="avatar">${m.init}</div>
+          <div style="flex:1;min-width:0">
+            <b>${m.name} <span style="color:#d97706;font-size:11px">★ ${m.rating}</span></b>
+            <small style="display:block">${m.spec}</small>
+            <small style="display:block;color:var(--pr)">${m.area.split("(")[0].trim()}</small>
+          </div>
+          <button type="button" class="btn o" style="padding:4px 8px;font-size:10.5px" onclick="event.stopPropagation();S.mechProfileId='${m.id}';S.modal='mechProf';render()">Profil</button>
+        </div>`).join("")}
+
+      <h2>${t("payMethod")}</h2>
+      ${[
+        { id: "qris", t: "QRIS Instant", s: "Scan QR semua e-wallet & mobile banking" },
+        { id: "qipay", t: "Tukar QI Poin (" + S.points + " Poin)", s: "Potongan langsung menggunakan QI Poin Anda" },
+        { id: "cash", t: S.lang === "en" ? "Cash on Site" : "Tunai di Lokasi", s: S.lang === "en" ? "Pay directly after mechanic finishes" : "Bayar langsung setelah pengerjaan selesai" }
+      ].map(p => `
+        <div class="pay ${S.payMethod === p.id ? "on" : ""}" onclick="S.payMethod='${p.id}';render();setTimeout(initCheckoutMap,60)">
+          <i></i>
+          <div><b>${p.t}</b><small>${p.s}</small></div>
+        </div>`).join("")}
+
+      <div class="card" style="padding:12px;margin-top:10px">
+        <div style="display:flex;gap:8px;margin-bottom:10px">
+          <input id="inp-promo" value="${S.promo}" placeholder="${t("promoPh")}" style="flex:1;border:1.5px solid var(--bd);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--tx);font-size:12px">
+          <button class="btn o" onclick="A.applyPromo()">${t("apply")}</button>
+        </div>
+        <b style="font-size:12.5px;display:block;margin-bottom:6px">${t("costBreakdown")}</b>
+        <div class="sum">
+          <div><span>${t("visitFee")}</span><span>${rp(srv.visit)}</span></div>
+          <div><span>${t("laborFee")}</span><span>${rp(srv.labor)}</span></div>
+          <div><span>${t("partsFee")}</span><span>${rp(srv.parts)}</span></div>
+          ${S.discount ? `<div style="color:var(--ok)"><span>${t("promoDisc")}</span><span>-${rp(S.discount)}</span></div>` : ""}
+          <div class="b"><span>${t("estTotal")}</span><span>${rp(total)}</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="ft">
+      <div><small>${t("estTotal")}</small><b>${rp(total)}</b></div>
+      <button class="btn" onclick="A.placeOrder()">${t("callMechNow")}</button>
+    </div>`;
+  },
+
+  track() {
+    const o = S.activeOrder;
+    if (!o) return `<div class="hd"><div class="hd-l"><button onclick="A.go('home')">${ic("ic-back")}</button><span>${t("tracking")}</span></div></div><div class="scr"><div class="card" style="padding:20px;text-align:center"><p style="color:var(--mu)">${t("noOngoing")}</p><button class="btn" style="margin-top:12px" onclick="A.go('checkout')">${t("bookMech")}</button></div></div>`;
+    const btnLbl = o.step === 1 ? t("simArrive") : (o.step === 2 ? t("simStart") : t("finishPay"));
+    return `<div class="hd"><div class="hd-l"><button onclick="A.go('home')">${ic("ic-back")}</button><span>${t("trackMech")} • ${o.id}</span></div><span class="badge">${t("active")}</span></div>
+    <div class="scr">
+      <div class="map-box"><div id="map-track" style="height:175px"></div></div>
+      <div class="card" style="padding:12px;margin-bottom:12px">
+        <div class="row">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="avatar">${o.mech.init}</div>
+            <div><b>${o.mech.name}</b><small style="display:block;color:var(--mu);font-size:11px">★ ${o.mech.rating} • ${o.mech.spec}</small></div>
+          </div>
+          <button class="btn o" onclick="S.chatTab='mech';A.go('chat')">Chat</button>
+        </div>
+      </div>
+      <h2>${t("workStatus")}</h2>
+      <div class="card" style="padding:12px">
+        <div class="tl">
+          <div class="d"><b>${t("orderConfirmed")}</b><small>${o.srvName} • ${o.vehName}</small></div>
+          <div class="${o.step >= 2 ? "d" : "p"}"><b>${t("mechEnRoute")}</b><small>${o.addr}</small></div>
+          <div class="${o.step >= 3 ? "p" : ""}"><b>${t("srvInProgress")}</b><small>${t("warrantyNote")}</small></div>
+        </div>
+      </div>
+    </div>
+    <div class="ft">
+      <div><small>${t("estTotal")}</small><b>${rp(o.total)}</b></div>
+      <button class="btn" onclick="A.advanceStep()">${btnLbl}</button>
+    </div>`;
+  },
+
+  veh() {
+    return `<div class="hd"><span>${t("vehGarage")}</span><button class="btn o" onclick="S.modal='addVeh';render()">${t("addBtn")}</button></div>
+    <div class="scr">
+      ${S.vehicles.length
+        ? S.vehicles.map(v => {
+            const sisa = v.nextServiceKm - v.km;
+            const due = sisa <= 800;
+            return `<div class="pk card">
+              <div class="t">
+                <div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap">
+                  <span class="badge">${v.type}</span>
+                  <span class="badge ${due ? "red" : "warn"}">${due ? "Waktunya Servis!" : `Servis berikutnya ${v.nextServiceKm.toLocaleString("id-ID")} km`}</span>
+                </div>
+                <h3>${v.name}</h3>
+                <ul>
+                  <li>${t("plateNo")}: <b>${v.plate}</b></li>
+                  <li>${t("year")}: ${v.year} • Odometer: <b>${v.km.toLocaleString("id-ID")} km</b></li>
+                </ul>
+                <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
+                  <button class="btn" style="padding:6px 11px;font-size:11px" onclick="S.selVeh='${v.id}';A.go('checkout')">${t("bookSrvBtn")}</button>
+                  <button class="btn o" style="padding:5px 9px;font-size:11px" onclick="A.addKm('${v.id}')">+500 km</button>
+                  <button class="btn o" style="padding:5px 9px;font-size:11px;color:var(--red);border-color:var(--red)" onclick="A.delVeh('${v.id}')">Hapus</button>
+                </div>
+              </div>
+              <div class="im"><div>${ic(v.type === "Mobil" ? "ic-car" : "ic-moto", 30, 30)}</div></div>
+            </div>`;
+          }).join("")
+        : `<div class="card" style="padding:26px 18px;text-align:center;margin-top:12px">
+            <div style="width:54px;height:54px;border-radius:16px;background:var(--tint);color:var(--pr);display:grid;place-items:center;margin:0 auto 10px">${ic("ic-wheel", 28, 28)}</div>
+            <b style="font-size:15px;display:block;margin-bottom:4px">${S.lang === "en" ? "Your garage is empty" : "Garasi Anda masih kosong"}</b>
+            <p style="font-size:12px;color:var(--mu);margin-bottom:14px">${S.lang === "en" ? "Add your motorcycle or car to track service reminders easily." : "Tambahkan data motor atau mobil Anda untuk memantau jadwal servis berkala."}</p>
+            <button class="btn" onclick="S.modal='addVeh';render()">+ ${t("addNewVeh")}</button>
+          </div>`
+      }
+    </div>
+    ${navBar()}`;
+  },
+
+  rec() {
+    const totalSpend = S.orders.reduce((acc, x) => acc + Number(x.total || 0), 0);
+    const cats = ["Semua", "Motor", "Mobil", "Darurat"];
+    const shownOrders = S.recFilter === "Semua" ? S.orders : S.orders.filter(o => o.cat === S.recFilter);
+    return `<div class="hd"><span>${t("actHistory")}</span><button class="btn o" style="padding:5px 10px;font-size:11px" onclick="S.modal='schedule';render()">+ ${t("schedule")}</button></div>
+    <div class="ak-tabs">
+      <button class="ak-tab ${S.actTab === "riwayat" ? "on" : ""}" onclick="S.actTab='riwayat';render()">${t("doneHistory")}</button>
+      <button class="ak-tab ${S.actTab === "proses" ? "on" : ""}" onclick="S.actTab='proses';render()">${t("inProgress")}</button>
+      <button class="ak-tab ${S.actTab === "jadwal" ? "on" : ""}" onclick="S.actTab='jadwal';render()">${t("scheduledTab")}</button>
+    </div>
+    <div class="scr">
+      ${S.actTab === "jadwal" ? (
+        S.scheduledOrders.length
+          ? S.scheduledOrders.map(j => `
+            <div class="card" style="padding:13px;margin-bottom:10px">
+              <div class="row"><b>${j.srvName}</b><span class="badge">${t("scheduledTab")}</span></div>
+              <small style="display:block;color:var(--pr);font-weight:700;margin:4px 0">${ic("ic-cal", 12, 12)} ${j.date}</small>
+              <small style="display:block;color:var(--mu)">${j.vehName} • ${j.addr}</small>
+            </div>`).join("")
+          : `<p style="text-align:center;color:var(--mu);margin-top:30px">Belum ada jadwal servis.</p>`
+      ) : S.actTab === "proses" ? (
+        S.activeOrder
+          ? `<div class="card" style="padding:14px"><div class="row"><b>${S.activeOrder.srvName}</b><span class="badge warn">${t("ongoing")}</span></div><p style="font-size:12px;color:var(--mu);margin:6px 0">${S.activeOrder.vehName} • ${S.activeOrder.mech.name}</p><button class="btn" style="width:100%" onclick="A.go('track')">${t("openTrack")}</button></div>`
+          : `<p style="text-align:center;color:var(--mu);margin-top:30px">${t("noOngoing")}</p>`
+      ) : `
+        <div class="card" style="padding:12px;margin-bottom:10px;background:var(--tint)">
+          <div class="row">
+            <div><small style="color:var(--mu);display:block">Total Pengeluaran Servis</small><b style="font-size:16px;color:var(--pr)">${rp(totalSpend)}</b></div>
+            <span class="badge">${S.orders.length} Transaksi</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;margin-bottom:10px;overflow-x:auto">
+          ${cats.map(c => `<button class="ak-pill ${S.recFilter === c ? "on" : ""}" style="padding:4px 11px;font-size:11px" onclick="S.recFilter='${c}';render()">${c}</button>`).join("")}
+        </div>
+        ${shownOrders.length
+          ? shownOrders.map(o => `
+            <div class="card" style="padding:13px;margin-bottom:10px">
+              <div class="row"><b>${o.srvName}</b><span class="badge">${t("done")}</span></div>
+              <small style="display:block;color:var(--mu);margin:4px 0">${o.id} • ${o.date}</small>
+              <div class="row" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--bd)">
+                <span style="font-size:12px">${o.vehName} (${o.mech.name})</span>
+                <b style="color:var(--pr)">${rp(o.total)}</b>
+              </div>
+            </div>`).join("")
+          : `<p style="text-align:center;color:var(--mu);margin-top:24px">${S.lang === "en" ? "No completed service history yet." : "Belum ada riwayat servis selesai."}</p>`
+        }
+      `}
+    </div>
+    ${navBar()}`;
+  },
+
+  chat() {
+    const hasMech = S.chats.mech.length > 0;
+    const activeKey = (S.chatTab === "mech" && hasMech) ? "mech" : "ai";
+    const list = S.chats[activeKey] || [];
+    const lastAi = S.chats.ai[S.chats.ai.length - 1];
+    const lastMech = S.chats.mech[S.chats.mech.length - 1];
+    return `<div class="hd" style="border-bottom:0;padding-bottom:6px"><span style="font-size:18px;font-weight:800">Social</span><span class="badge">${S.points} ${t("points")}</span></div>
+    <div class="ak-pills" style="padding-top:4px;padding-bottom:10px;background:var(--card);border-bottom:1px solid var(--bd)">
+      <button class="ak-pill ${S.chatTab === "all" ? "on" : ""}" onclick="S.chatTab='all';render()">Semua chat</button>
+      <button class="ak-pill ${S.chatTab === "mech" ? "on" : ""}" onclick="S.chatTab='mech';render()">Montir</button>
+      <button class="ak-pill ${S.chatTab === "ai" ? "on" : ""}" onclick="S.chatTab='ai';render()">QI AI</button>
+    </div>
+    <div class="scr" style="position:relative">
+      ${S.chatTab === "mech" && !hasMech ? `
+        <div class="card" style="padding:22px 16px;text-align:center;margin-top:8px">
+          <b style="display:block;margin-bottom:4px">${S.lang === "en" ? "No mechanic chat yet" : "Belum ada chat dengan montir"}</b>
+          <p style="font-size:12px;color:var(--mu);margin-bottom:12px">${S.lang === "en" ? "Book a mechanic service to start chatting directly with your partner mechanic." : "Pesan layanan montir terlebih dahulu untuk mulai mengobrol langsung dengan montir mitra."}</p>
+          <button class="btn" onclick="A.go('checkout')">${t("bookMech")}</button>
+        </div>
+      ` : `
+        ${(S.chatTab === "all" || S.chatTab === "ai") ? `
+        <div class="card" style="padding:11px 13px;margin-bottom:10px;display:flex;align-items:center;gap:11px;cursor:pointer;${activeKey === "ai" ? "border-color:var(--pr)" : ""}" onclick="S.chatTab='ai';render()">
+          <div style="position:relative">
+            <div class="avatar" style="width:42px;height:42px;background:#dbeafe;color:#0054A6">AI</div>
+            <span style="position:absolute;bottom:-2px;right:-2px;width:16px;height:16px;border-radius:50%;background:#16a34a;color:#fff;display:grid;place-items:center;border:2px solid var(--card)">${ic("ic-check", 9, 9)}</span>
+          </div>
+          <div style="flex:1;min-width:0">
+            <div class="row"><b>QI AI Asisten</b><small style="color:var(--mu);font-size:10.5px">${lastAi?.time || "Hari ini"}</small></div>
+            <small style="color:var(--mu);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${lastAi?.text || ""}</small>
+          </div>
+        </div>` : ""}
+
+        ${hasMech && (S.chatTab === "all" || S.chatTab === "mech") ? `
+        <div class="card" style="padding:11px 13px;margin-bottom:12px;display:flex;align-items:center;gap:11px;cursor:pointer;${activeKey === "mech" ? "border-color:var(--pr)" : ""}" onclick="S.chatTab='mech';render()">
+          <div class="avatar" style="width:42px;height:42px">${S.activeOrder?.mech?.init || "MT"}</div>
+          <div style="flex:1;min-width:0">
+            <div class="row"><b>${S.activeOrder?.mech?.name || "Montir Mitra"}</b><small style="color:var(--mu);font-size:10.5px">${lastMech?.time || ""}</small></div>
+            <small style="color:var(--mu);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${lastMech?.text || ""}</small>
+          </div>
+        </div>` : ""}
+
+        <div class="chat-wrap">
+          ${list.map(m => `<div class="bub ${m.me ? "me" : ""}">${m.text}<small>${m.sender} • ${m.time}</small></div>`).join("")}
+        </div>
+      `}
+      <button onclick="document.getElementById('inp-chat')?.focus()" style="position:sticky;bottom:8px;float:right;width:44px;height:44px;border-radius:50%;background:#0054A6;color:#fff;border:0;font-size:22px;font-weight:700;box-shadow:0 6px 18px rgba(0,84,166,.35);cursor:pointer">+</button>
+    </div>
+    <form class="ft" onsubmit="A.sendChat(event)">
+      <input id="inp-chat" placeholder="${t("writeMsg")}" style="flex:1;border:1.5px solid var(--bd);border-radius:999px;padding:9px 14px;background:var(--bg);color:var(--tx);font-size:12.5px">
+      <button type="submit" class="btn" style="border-radius:999px">${t("send")}</button>
+    </form>
+    ${navBar()}`;
+  },
+
+  prof() {
+    const rawName = (S.user.name || S.user.email?.split("@")[0] || "qi").replace(/^pelanggan\s*/i, "").trim() || "qi";
+    const ini = rawName.slice(0, 1).toUpperCase();
+    const en = S.lang === "en";
+    const prefItems = [
+      { ic: "ic-shield", lbl: en ? "Account security" : "Keamanan akun", badge: "", act: `toast('${en ? "Account security is active" : "Keamanan akun aktif"}')` },
+      { ic: "ic-cal", lbl: en ? "Subscriptions" : "Langganan", badge: "", act: `S.modal='schedule';render()` },
+      { ic: "ic-tag", lbl: en ? "Payment methods" : "Metode pembayaran", badge: "", act: `A.go('checkout')` },
+      { ic: "ic-user", lbl: en ? "Groups" : "Grup", badge: en ? "New" : "Baru", act: `toast('${en ? "Family & fleet group feature" : "Fitur grup kendaraan & keluarga"}')` },
+      { ic: "ic-user", lbl: en ? "Family Account" : "Akun Keluarga", badge: en ? "New" : "Baru", act: `toast('${en ? "Share service access with family" : "Bagikan akses servis dengan keluarga"}')` },
+      { ic: "ic-home", lbl: en ? "Saved addresses" : "Alamat tersimpan", badge: "", act: `A.go('checkout')` },
+      { ic: "ic-check", lbl: en ? "Verified Account Center" : "Pusat Akun Terverifikasi", badge: en ? "New" : "Baru", act: `toast('${en ? "Your QI Oto account is verified" : "Akun QI Oto Anda terverifikasi"}')` },
+      { ic: "ic-shield", lbl: en ? "Privacy settings" : "Pengaturan privasi", badge: "", act: `toast('${en ? "Privacy settings protected" : "Pengaturan privasi terlindungi"}')` }
+    ];
+    return `<div class="scr" style="padding:0">
+      <div class="pf-hero" style="display:flex;align-items:center;gap:10px">
+        <button onclick="A.go('home')" style="background:none;border:0;color:#fff;padding:2px;cursor:pointer;display:flex;align-items:center">${ic("ic-back", 20, 20)}</button>
+        <b style="font-size:17px">${en ? "Profile" : "Profil"}</b>
+      </div>
+      <div class="pf-card-wrap">
+        <div class="pf-main" style="justify-content:space-between">
+          <div style="display:flex;align-items:center;gap:14px;min-width:0">
+            <div class="pf-ava">${ini}</div>
+            <div style="min-width:0">
+              <b style="font-size:16px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${rawName}</b>
+              ${S.user.email ? `<small style="color:var(--mu);display:block;font-size:12px">${S.user.email}</small>` : ""}
+              ${S.user.phone ? `<small style="color:var(--mu);display:block;font-size:12px">${S.user.phone}</small>` : ""}
+            </div>
+          </div>
+          <button onclick="S.modal='editProf';render()" title="Edit Profil" style="background:none;border:0;color:var(--mu);cursor:pointer;padding:6px;flex:none">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25ZM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z"/></svg>
+          </button>
+        </div>
+        <div onclick="A.claimDay()" style="background:linear-gradient(90deg,#fef08a,#fde047);color:#713f12;padding:9px 14px;display:flex;align-items:center;justify-content:space-between;font:700 11.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer">
+          <span style="display:flex;align-items:center;gap:6px">${ic("ic-star", 15, 15)} QI Star (${S.points} Poin)</span>
+          <span>${en ? "Exclusive rewards" : "Ada reward eksklusif"} →</span>
+        </div>
+      </div>
+
+      <div style="padding:0 16px 16px">
+        <div style="font:700 12px 'Plus Jakarta Sans',sans-serif;color:var(--mu);margin:6px 0 8px">${en ? "Preferences" : "Preferensi"}</div>
+        <div class="pf-grp">
+          ${prefItems.map(it => `
+            <button class="pf-row" onclick="${it.act}">
+              <div class="pf-row-l">
+                <div class="pf-ic">${ic(it.ic, 16, 16)}</div>
+                <span>${it.lbl}</span>
+                ${it.badge ? `<span style="background:var(--pr);color:#fff;font:800 10px 'Plus Jakarta Sans',sans-serif;padding:2px 8px;border-radius:999px">${it.badge}</span>` : ""}
+              </div>
+              <span style="color:var(--mu)">›</span>
+            </button>`).join("")}
+          <button class="pf-row" onclick="A.toggleLang()">
+            <div class="pf-row-l"><div class="pf-ic">${ic("ic-book", 16, 16)}</div><span>${t("changeLang")}</span></div>
+            <b style="color:var(--pr);font-size:12px">${t("langLabel")} ⇄</b>
+          </button>
+        </div>
+
+        <div style="font:700 12px 'Plus Jakarta Sans',sans-serif;color:var(--mu);margin:14px 0 8px">${en ? "Activity on QI Oto" : "Aktivitas di QI Oto"}</div>
+        <div class="pf-grp">
+          <button class="pf-row" onclick="A.go('rec')">
+            <div class="pf-row-l"><div class="pf-ic">${ic("ic-doc", 16, 16)}</div><span>${t("navAct")}</span></div>
+            <span style="color:var(--mu)">›</span>
+          </button>
+          <button class="pf-row" onclick="A.go('veh')">
+            <div class="pf-row-l"><div class="pf-ic">${ic("ic-wheel", 16, 16)}</div><span>${t("vehGarage")} (${S.vehicles.length})</span></div>
+            <span style="color:var(--mu)">›</span>
+          </button>
+          <button class="pf-row" onclick="S.chatTab='ai';A.go('chat')">
+            <div class="pf-row-l"><div class="pf-ic">${ic("ic-chat", 16, 16)}</div><span>${t("helpAi")}</span></div>
+            <span style="color:var(--mu)">›</span>
+          </button>
+        </div>
+
+        <button class="btn red" style="width:100%;border-radius:12px" onclick="A.logout()">${t("logout")}</button>
+      </div>
+    </div>
+    ${navBar()}`;
+  }
+};
+
+function renderModal() {
+  if (S.modal === "mechProf") {
+    const m = MECHS.find(x => x.id === S.mechProfileId) || MECHS[0];
+    return `<div class="modal" onclick="if(event.target===this){S.modal=null;render();setTimeout(initCheckoutMap,60)}">
+      <div class="box">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+          <div class="avatar" style="width:48px;height:48px;font-size:16px">${m.init}</div>
+          <div>
+            <h3 style="font:800 16px 'Plus Jakarta Sans',sans-serif">${m.name}</h3>
+            <small style="color:var(--mu)">★ ${m.rating} • ${m.jobs} Servis Selesai • Pengalaman ${m.exp}</small>
+          </div>
+        </div>
+        <p style="font-size:12.5px;margin-bottom:8px"><b>Keahlian:</b> ${m.spec}</p>
+        <p style="font-size:12.5px;margin-bottom:8px"><b>Area Tugas:</b> ${m.area}</p>
+        <div style="margin-bottom:12px">
+          <b style="font-size:12px;display:block;margin-bottom:5px">Peralatan Bawaan:</b>
+          <div style="display:flex;flex-wrap:wrap;gap:5px">
+            ${m.tools.map(tl => `<span class="badge">${tl}</span>`).join("")}
+          </div>
+        </div>
+        <div class="row">
+          <button type="button" class="btn o" style="flex:1" onclick="S.modal=null;render();setTimeout(initCheckoutMap,60)">Tutup</button>
+          <button type="button" class="btn" style="flex:1" onclick="S.selMech='${m.id}';S.modal=null;render();setTimeout(initCheckoutMap,60)">Pilih Montir Ini</button>
+        </div>
+      </div>
+    </div>`;
+  }
+  if (S.modal === "editProf") {
+    return `<div class="modal" onclick="if(event.target===this){S.modal=null;render()}">
+      <div class="box">
+        <h3 style="font:700 15px 'Plus Jakarta Sans',sans-serif;margin-bottom:10px">${S.lang === "en" ? "Edit Profile" : "Ubah Profil"}</h3>
+        <form class="fm" style="padding:0" onsubmit="A.saveProfile(event)">
+          <label>${t("fullName")}<input id="pf-name" value="${S.user.name}" required></label>
+          <label>${t("emailAddr")}<input id="pf-email" type="email" value="${S.user.email || ""}"></label>
+          <label>${t("phoneLabel")}<input id="pf-phone" type="tel" value="${S.user.phone || ""}"></label>
+          <div class="row" style="margin-top:6px">
+            <button type="button" class="btn o" style="flex:1" onclick="S.modal=null;render()">${t("cancel")}</button>
+            <button type="submit" class="btn" style="flex:1">${t("save")}</button>
+          </div>
+        </form>
+      </div>
+    </div>`;
+  }
+  if (S.modal === "schedule") {
+    return `<div class="modal" onclick="if(event.target===this){S.modal=null;render()}">
+      <div class="box">
+        <h3 style="font:700 15px 'Plus Jakarta Sans',sans-serif;margin-bottom:4px">${t("schedTitle")}</h3>
+        <p style="font-size:11.5px;color:var(--mu);margin-bottom:10px">${t("schedSub")}</p>
+        <form class="fm" style="padding:0" onsubmit="A.saveSchedule(event)">
+          <label>${t("chooseSrv")}
+            <select id="sc-srv">${SERVICES.map(s => `<option value="${s.id}" ${s.id === S.selSrv ? "selected" : ""}>${srvName(s)}</option>`).join("")}</select>
+          </label>
+          <label>${t("chooseVeh")}
+            ${S.vehicles.length
+              ? `<select id="sc-veh">${S.vehicles.map(v => `<option value="${v.id}" ${v.id === S.selVeh ? "selected" : ""}>${v.name} (${v.plate})</option>`).join("")}</select>`
+              : `<button type="button" class="btn o" style="width:100%" onclick="S.modal='addVeh';render()">+ ${t("addNewVeh")}</button>`
+            }
+          </label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <label>${t("pickDate")}<input id="sc-date" type="date" value="${S.schedDate}" required></label>
+            <label>${t("pickTime")}<input id="sc-time" type="time" value="${S.schedTime}" required></label>
+          </div>
+          <div class="row" style="margin-top:6px">
+            <button type="button" class="btn o" style="flex:1" onclick="S.modal=null;render()">${t("cancel")}</button>
+            <button type="submit" class="btn" style="flex:1">${t("saveSched")}</button>
+          </div>
+        </form>
+      </div>
+    </div>`;
+  }
+  if (S.modal !== "addVeh") return "";
+  return `<div class="modal" onclick="if(event.target===this){S.modal=null;render()}">
+    <div class="box">
+      <h3 style="font:700 15px 'Plus Jakarta Sans',sans-serif;margin-bottom:10px">${t("addNewVeh")}</h3>
+      <form class="fm" style="padding:0" onsubmit="A.addVeh(event)">
+        <label>${t("vehType")}
+          <select id="v-type"><option value="Motor">Motor</option><option value="Mobil">Mobil</option></select>
+        </label>
+        <label>${t("brandModel")}<input id="v-name" placeholder="Honda Beat / Toyota Yaris" required></label>
+        <label>${t("plateNo")}<input id="v-plate" placeholder="L 1234 AB" required></label>
+        <label>Odometer Saat Ini (km)<input id="v-km" type="number" placeholder="0" value="0"></label>
+        <div class="row" style="margin-top:6px">
+          <button type="button" class="btn o" style="flex:1" onclick="S.modal=null;render()">${t("cancel")}</button>
+          <button type="submit" class="btn" style="flex:1">${t("save")}</button>
+        </div>
+      </form>
+    </div>
+  </div>`;
+}
+
+function render() {
+  const app = document.getElementById("app");
+  if (!app) return;
+  const screenHtml = !S.loggedIn ? V.auth() : (V[S.view] ? V[S.view]() : V.home());
+  const toastHtml = S.toastMsg ? `<div class="toast">${S.toastMsg}</div>` : "";
+  app.innerHTML = screenHtml + renderModal() + toastHtml;
+}
+
+if (sb) {
+  sb.auth.getSession().then(({ data }) => {
+    if (data && data.session && data.session.user) {
+      const u = data.session.user;
+      S.user = {
+        name: (u.user_metadata?.full_name || u.email?.split("@")[0] || "qi").replace(/^pelanggan\s*/i, "").trim(),
+        email: u.email || "",
+        phone: u.phone || ""
+      };
+      S.loggedIn = true;
+      render();
+    }
+  });
+  sb.auth.onAuthStateChange((_ev, session) => {
+    if (session && session.user) {
+      const u = session.user;
+      S.user = {
+        name: (u.user_metadata?.full_name || u.email?.split("@")[0] || "qi").replace(/^pelanggan\s*/i, "").trim(),
+        email: u.email || "",
+        phone: u.phone || ""
+      };
+      S.loggedIn = true;
+      render();
+    }
+  });
+}
+
+render();
+</script>
+</body>
+</html>
