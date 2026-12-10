@@ -599,7 +599,13 @@ let sb = null;
 function initSupabase(key) {
   try {
     if (window.supabase && SB_URL && key && !key.startsWith("TEMPEL_")) {
-      sb = window.supabase.createClient(SB_URL, key);
+      sb = window.supabase.createClient(SB_URL, key, {
+        auth: {
+          detectSessionInUrl: true,
+          persistSession: true,
+          autoRefreshToken: true
+        }
+      });
     }
   } catch (e) {}
 }
@@ -680,7 +686,7 @@ const I18N = {
     welcomeSub: "Solusi otomotif panggilan yang siap bantu kendala kendaraanmu, kapan pun & di mana pun.",
     terms: "Dengan melanjutkan, saya setuju data pribadi saya diproses sesuai Ketentuan Layanan & Pemberitahuan Privasi QI Oto.",
     contGoogle: "Lanjut dengan Google",
-    contPhoneApple: "Masuk dengan Nomor HP / Apple",
+    contPhoneApple: "Masuk dengan Nomor HP / Email",
     noAcc: "Belum punya akun?",
     createAcc: "Buat akun baru",
     regStep1Title: "Buat Akun Baru (1/2)",
@@ -696,9 +702,9 @@ const I18N = {
     haveAcc: "Sudah punya akun?",
     loginHere: "Masuk di sini",
     loginTitle: "Masuk ke QI Oto",
-    loginSub: "Masukkan nomor HP terdaftar atau lanjutkan dengan Google / Apple",
+    loginSub: "Masuk langsung dengan nomor HP / email & kata sandi (tanpa kode OTP)",
     phoneLabel: "Nomor HP",
-    contBtn: "Lanjut",
+    contBtn: "Masuk Sekarang",
     orLoginWith: "atau masuk dengan",
     contApple: "Lanjut dengan Apple",
     searchSrv: "Cari servis motor, mobil, aki...",
@@ -795,7 +801,7 @@ const I18N = {
     welcomeSub: "Your on-demand automotive solution ready to help your vehicle anytime, anywhere.",
     terms: "By continuing, I agree to have my personal data processed according to QI Oto Terms of Service & Privacy Policy.",
     contGoogle: "Continue with Google",
-    contPhoneApple: "Sign in with Phone / Apple",
+    contPhoneApple: "Sign in with Phone / Email",
     noAcc: "Don't have an account?",
     createAcc: "Create new account",
     regStep1Title: "Create New Account (1/2)",
@@ -811,9 +817,9 @@ const I18N = {
     haveAcc: "Already have an account?",
     loginHere: "Sign in here",
     loginTitle: "Sign In to QI Oto",
-    loginSub: "Enter your registered phone number or continue with Google / Apple",
+    loginSub: "Sign in directly with phone / email & password (no OTP required)",
     phoneLabel: "Phone Number",
-    contBtn: "Continue",
+    contBtn: "Sign In Now",
     orLoginWith: "or sign in with",
     contApple: "Continue with Apple",
     searchSrv: "Search bike, car, battery service...",
@@ -1047,21 +1053,32 @@ const A = {
   },
   async loginPhone(e) {
     e.preventDefault();
-    const raw = (document.getElementById("inp-phone")?.value || "").replace(/\D/g, "");
-    if (raw.length < 9) return toast(S.lang === "en" ? "Enter a valid phone number" : "Masukkan nomor HP yang valid");
-    const phone = "+62" + raw.replace(/^0+/, "");
-    if (sb) {
+    const idVal = (document.getElementById("inp-phone")?.value || "").trim();
+    const pwVal = (document.getElementById("inp-pass")?.value || "").trim();
+    if (!idVal) return toast(S.lang === "en" ? "Enter phone number or email" : "Masukkan nomor HP atau email");
+
+    if (idVal.includes("@") && sb) {
+      if (pwVal.length < 6) return toast(S.lang === "en" ? "Enter password (min. 6 chars)" : "Masukkan kata sandi (min. 6 karakter)");
       try {
-        const { error } = await sb.auth.signInWithOtp({ phone });
+        const { data, error } = await sb.auth.signInWithPassword({ email: idVal, password: pwVal });
         if (error) return toast(error.message);
-        return toast((S.lang === "en" ? "OTP code sent to " : "Kode OTP dikirim ke ") + phone);
+        if (data?.session) return applyAuthSession(data.session);
       } catch (err) {
         return toast(err.message);
       }
     }
-    S.user = { name: S.user.name !== "qi" ? S.user.name : "qi", phone, email: S.user.email || "" };
+
+    const digits = idVal.replace(/\D/g, "");
+    if (!idVal.includes("@") && digits.length < 9) {
+      return toast(S.lang === "en" ? "Enter a valid phone number" : "Masukkan nomor HP yang valid");
+    }
+    const phone = idVal.includes("@") ? (S.user.phone || "") : ("+62" + digits.replace(/^0+/, ""));
+    const email = idVal.includes("@") ? idVal : (S.user.email || "");
+    const name = idVal.includes("@") ? idVal.split("@")[0] : (S.user.name !== "qi" ? S.user.name : "qi");
+    S.user = { name, phone, email };
     S.loggedIn = true;
     S.view = "home";
+    toast(S.lang === "en" ? "Signed in to QI Oto!" : "Berhasil masuk ke QI Oto!");
     render();
   },
   async logout() {
@@ -1376,11 +1393,11 @@ const V = {
           <h1 style="font:800 20px 'Plus Jakarta Sans',sans-serif;margin-bottom:4px">${t("loginTitle")}</h1>
           <p style="font-size:12.5px;color:var(--mu);margin-bottom:16px">${t("loginSub")}</p>
           <form class="fm" style="padding:0" onsubmit="A.loginPhone(event)">
-            <label>${t("phoneLabel")}
-              <div style="display:flex;gap:8px">
-                <div style="padding:10px 12px;border:1.5px solid var(--bd);border-radius:10px;background:var(--bg);font-weight:700">🇮🇩 +62</div>
-                <input id="inp-phone" type="tel" placeholder="812 3456 7890" required>
-              </div>
+            <label>${t("phoneLabel")} / ${t("emailAddr")}
+              <input id="inp-phone" type="text" placeholder="081234567890 atau nama@email.com" required>
+            </label>
+            <label>${t("passLabel")}
+              <input id="inp-pass" type="password" placeholder="••••••••">
             </label>
             <button type="submit" class="btn" style="width:100%;padding:13px;border-radius:999px;font-size:13.5px;margin-top:6px">${t("contBtn")}</button>
           </form>
@@ -2025,30 +2042,47 @@ function render() {
   app.innerHTML = screenHtml + renderModal() + toastHtml;
 }
 
+function applyAuthSession(session) {
+  if (!session || !session.user) return false;
+  const u = session.user;
+  S.user = {
+    name: (u.user_metadata?.full_name || u.user_metadata?.name || u.email?.split("@")[0] || "qi").replace(/^pelanggan\s*/i, "").trim(),
+    email: u.email || "",
+    phone: u.phone || ""
+  };
+  S.loggedIn = true;
+  S.view = "home";
+  if (window.location.hash.includes("access_token") || window.location.search.includes("code=")) {
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+  render();
+  return true;
+}
+
+async function restoreAuth() {
+  if (!sb) return;
+  try {
+    const urlParams = new URLSearchParams(window.location.search);
+    const authCode = urlParams.get("code");
+    const authErr = urlParams.get("error_description") || urlParams.get("error");
+    if (authErr) {
+      toast("Login gagal: " + decodeURIComponent(authErr));
+      window.history.replaceState({}, document.title, window.location.pathname);
+      return;
+    }
+    if (authCode) {
+      const { data, error } = await sb.auth.exchangeCodeForSession(authCode);
+      if (!error && data?.session && applyAuthSession(data.session)) return;
+    }
+    const { data } = await sb.auth.getSession();
+    if (data?.session) applyAuthSession(data.session);
+  } catch (e) {}
+}
+
 if (sb) {
-  sb.auth.getSession().then(({ data }) => {
-    if (data && data.session && data.session.user) {
-      const u = data.session.user;
-      S.user = {
-        name: (u.user_metadata?.full_name || u.email?.split("@")[0] || "qi").replace(/^pelanggan\s*/i, "").trim(),
-        email: u.email || "",
-        phone: u.phone || ""
-      };
-      S.loggedIn = true;
-      render();
-    }
-  });
+  restoreAuth();
   sb.auth.onAuthStateChange((_ev, session) => {
-    if (session && session.user) {
-      const u = session.user;
-      S.user = {
-        name: (u.user_metadata?.full_name || u.email?.split("@")[0] || "qi").replace(/^pelanggan\s*/i, "").trim(),
-        email: u.email || "",
-        phone: u.phone || ""
-      };
-      S.loggedIn = true;
-      render();
-    }
+    if (session) applyAuthSession(session);
   });
 }
 
